@@ -1,8 +1,9 @@
 /* MakerEdu Lab: dữ liệu dùng chung cho trang chủ, trang lab, trang kiểm mã. */
 "use strict";
+const LOP_8 = Array.from({ length: 10 }, (_, i) => "8A" + (i + 1));
 // Danh sách lab. Nhiệm vụ = mã bài trong PRESETS của lab.html.
 const LABS = [
-  { id: "lab1", n: 1, title: "Đèn LED", sub: "Lý thuyết, lắp mạch Blink, sửa lỗi code, trắc nghiệm", parts: ["led"], missions: ["t:lab1", "b1", "b12", "q:lab1"] },
+  { id: "lab1", n: 1, title: "Đèn LED", sub: "Lý thuyết, chạy Blink, đổi nhịp nháy, sửa lỗi code, trắc nghiệm", parts: ["led"], missions: ["t:lab1", "b1", "b1m", "b12", "q:lab1"] },
   { id: "lab2", n: 2, title: "Nút nhấn và biến trở", sub: "Đọc tín hiệu digital và analog, chỉnh độ sáng đèn", parts: ["button", "pot"], missions: ["b6", "b7", "loi_nut"] },
   { id: "lab3", n: 3, title: "Đèn tự bật khi tối", sub: "Đo cảm biến ánh sáng, chọn ngưỡng, bật đèn tự động", parts: ["light"], missions: ["m_as", "b8", "b14"] },
   { id: "lab4", n: 4, title: "Báo cháy", sub: "Đo cảm biến lửa, bật đèn và còi khi có lửa", parts: ["flame", "buzzer"], missions: ["m_lua", "b9", "loi_bc"] },

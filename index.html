@@ -63,8 +63,8 @@ h1 { margin: 0; font-size: clamp(32px, 4.6vw, 52px); line-height: 1.08; font-wei
 .me { position: relative; margin-top: -30px; z-index: 1; }
 .me .box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .6fr) minmax(0, 1.2fr); gap: 16px 24px; align-items: end; }
 .field { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-.field input { font: 500 15px var(--font); color: var(--fg); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%; }
-.field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field input, .field select { font: 500 15px var(--font); color: var(--fg); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%; }
+.field input:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .prog { display: grid; gap: 6px; }
 .prog .top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .prog .top b { color: var(--fg); }
@@ -164,7 +164,7 @@ footer a { color: var(--muted); }
 <div class="me in">
   <div class="box">
     <label class="field">Họ và tên<input id="name" autocomplete="name" placeholder="Nhập họ và tên"></label>
-    <label class="field">Lớp<input id="cls" placeholder="8A1"></label>
+    <label class="field">Lớp<select id="cls"><option value="">Chọn lớp</option></select></label>
     <div class="prog">
       <div class="top"><span>Tiến độ mô phỏng</span><b id="sum">0/5 lab</b></div>
       <div class="seg" id="seg" aria-hidden="true"></div>
@@ -177,7 +177,7 @@ footer a { color: var(--muted); }
   <ol class="steps">
     <li><b>Lý thuyết</b><span>Đọc các thẻ ngắn về linh kiện và câu lệnh. Trả lời đúng câu hỏi của thẻ để đi tiếp.</span></li>
     <li><b>Lắp mạch</b><span>Kéo linh kiện, cắm đúng cổng theo yêu cầu cho tới khi đạt hết mục tiêu mạch.</span></li>
-    <li><b>Viết code</b><span>Sửa hoặc viết chương trình trên web, bấm Nạp. Nạp được là không còn lỗi cú pháp.</span></li>
+    <li><b>Viết code</b><span>Đọc code, đoán đèn sẽ làm gì, rồi sửa hoặc viết chương trình và bấm Nạp.</span></li>
     <li><b>Chạy</b><span>Chạy mô phỏng, quan sát linh kiện. Kết quả đúng thì đạt mục tiêu chạy.</span></li>
     <li><b>Trắc nghiệm</b><span>Trả lời 5 câu. Đúng từ 4 câu trở lên là đạt. Chưa đạt thì làm lại.</span></li>
     <li><b>Chứng chỉ</b><span>Tải chứng chỉ PNG có họ tên, lớp, điểm và mã xác nhận, rồi nộp lên Canvas.</span></li>
@@ -214,8 +214,9 @@ footer a { color: var(--muted); }
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const PORTS = { lab1: ["LED", "D9"], lab2: ["Nút nhấn", "D12", "Biến trở", "A2", "LED", "D9"], lab3: ["Cảm biến ánh sáng", "A1", "LED", "D9"], lab4: ["Cảm biến lửa", "A0", "LED", "D9", "Còi", "D11"], lab5: ["Siêu âm", "D12,13"] };
 const pr = getProg();
-$("name").value = pr.name || ""; $("cls").value = pr.cls || "";
-for (const id of ["name", "cls"]) $(id).addEventListener("input", () => setProg(p => { p.name = $("name").value.trim(); p.cls = $("cls").value.trim(); }));
+$("cls").insertAdjacentHTML("beforeend", LOP_8.map(c => `<option>${c}</option>`).join(""));
+$("name").value = pr.name || ""; $("cls").value = LOP_8.includes(pr.cls) ? pr.cls : "";
+for (const id of ["name", "cls"]) for (const ev of ["input", "change"]) $(id).addEventListener(ev, () => setProg(p => { p.name = $("name").value.trim(); p.cls = $("cls").value.trim(); }));
 
 let labsDone = 0, next = null;
 $("labList").innerHTML = LABS.map(l => {

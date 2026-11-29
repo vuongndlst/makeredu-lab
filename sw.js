@@ -1,6 +1,6 @@
 /* Bộ nhớ đệm: mở lần đầu cần mạng, các lần sau mở ngay kể cả khi mạng trường chậm.
    Đổi VER mỗi lần cập nhật trang để học sinh nhận bản mới. */
-const VER = "mel-v5";
+const VER = "mel-v6";
 const CORE = ["./", "index.html", "lab.html", "sotay.html", "kiemtra.html", "js/common.js", "js/lab-content.js", "js/sotay-data.js", "js/sotay-extra.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VER).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
