@@ -2652,7 +2652,7 @@ function showLabDone(lab, fresh) {
     <div class="cert" id="cert"><div class="cert-top">Bàn thí nghiệm MakerEdu · Tin học 8</div><div class="cert-lab">Lab ${lab.n}: ${esc(lab.title)}</div>
       <dl><dt>Họ và tên</dt><dd id="certName"></dd><dt>Lớp</dt><dd id="certCls"></dd><dt>Ngày hoàn thành</dt><dd>${esc(info.date)}</dd><dt>Nhiệm vụ</dt><dd>${lab.missions.length}/${lab.missions.length} đạt</dd></dl>
       <div class="cert-code">Mã xác nhận <b id="certCode"></b></div></div>
-    <ol class="cel-next"><li>Chụp màn hình thẻ này (phím Windows + Shift + S), dán vào Phiếu Lab ${lab.n} của nhóm.</li><li>Lắp mạch thật giống mạch trên bàn, nạp code bằng Arduino IDE.</li><li>Quay video 10 đến 30 giây, chụp ảnh mạch thật, dán link và ảnh vào phiếu.</li></ol>
+    <ol class="cel-next"><li>Đóng thẻ này, chụp sơ đồ mạch 2D (phím Windows + Shift + S), dán vào Phần 1 của Phiếu Lab ${lab.n}.</li><li>Lắp mạch thật giống sơ đồ, nạp code bằng Arduino IDE, chụp cửa sổ code dán vào Phần 2.</li><li>Chụp ảnh mạch thật đang chạy và quay video 10 đến 30 giây, dán vào Phần 3.</li></ol>
     <div class="cel-btns">${nextLab ? `<a class="btnlink primary big" href="lab.html#${nextLab.id}">Sang Lab ${nextLab.n}</a>` : ""}<a class="btnlink" href="phieu/Phieu_Lab${lab.n}.docx" download>Tải Phiếu Lab ${lab.n}</a><a class="btnlink" href="./">Về trang chủ</a><button data-cel="stay">Đóng</button></div>`;
   const upd = () => {
     const n = $("cName") ? $("cName").value : pr.name, c = $("cCls") ? $("cCls").value : pr.cls;
