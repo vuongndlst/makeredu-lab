@@ -302,6 +302,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
 .predict-res { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; font-size: 14px; margin-bottom: 8px; }
 .predict-res.ok { background: var(--ok-soft); } .predict-res.bad { background: var(--err-soft); }
 #whoBtn { font-weight: 600; }
+.gvid { margin: 0 0 10px; } .gvid summary { cursor: pointer; font-weight: 700; padding: 4px 0; } .gvid video { width: 100%; border-radius: 10px; background: #000; display: block; margin-top: 6px; } .gvid p { margin: 4px 0 0; }
 @media (max-width: 640px) { .lrun, .gate-row { grid-template-columns: 1fr; } .lroute { grid-template-columns: 1fr 1fr; } }
 
 .lsim.os { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
@@ -3028,7 +3029,9 @@ function openGroup(token, li) {
   let box = $("gbox");
   if (!box) { box = document.createElement("div"); box.id = "gbox"; box.className = "gbox"; document.querySelector("#p1 .task").after(box); }
   const gi = getGrp();
-  box.innerHTML = `<div class="gform"><label>Lớp${clsSelect("gCls", gi.cls)}</label><label>Nhóm số<input id="gNo" inputmode="numeric" placeholder="1" value="${esc(gi.no || "")}"></label></div>
+  const vf = `video/Video_Lab${g.lab.replace("lab", "")}_${li ? "NangCao" : "CoBan"}.mp4`;
+  box.innerHTML = `<details class="gvid" open><summary>Video kết quả mong đợi (mô phỏng)</summary><video src="${vf}" controls playsinline preload="metadata"></video><p class="small">Mạch thật của nhóm cần chạy giống video này.</p></details>
+    <div class="gform"><label>Lớp${clsSelect("gCls", gi.cls)}</label><label>Nhóm số<input id="gNo" inputmode="numeric" placeholder="1" value="${esc(gi.no || "")}"></label></div>
     <p class="small" id="gStat">Lắp mạch đúng đề trên web trước. Khi sơ đồ đúng, hệ thống cho mã sơ đồ. Chưa có mã thì chưa lắp mạch thật.</p>
     <div class="gdl"><button type="button" id="gHint">Gợi ý code</button><a class="btnlink" href="phieu/Phieu_Nhom_Lab${g.lab.replace("lab", "")}.docx" download>Tải phiếu nhóm (.docx)</a></div>`;
   for (const id of ["gCls", "gNo"]) for (const ev of ["input", "change"]) $(id).addEventListener(ev, () => { try { localStorage.setItem(GKEY, JSON.stringify({ cls: $("gCls").value.trim(), no: $("gNo").value.trim() })); } catch (_) { } });
