@@ -306,7 +306,7 @@ const LAB_CONTENT = {
 
 /* Bài nhóm: không có liên kết từ trang chủ. Giáo viên gửi link trong assignment Canvas. */
 const GROUP_TASKS = {
-  "nhom1-r8d4k": { lab: "lab1", title: "Bài nhóm Lab 1: Đèn luân phiên",
+  "nhom1-r8d4k": { lab: "lab1", title: "Bài nhóm Lab 1: Đèn giao thông",
     levels: [
       { id: "co-ban", name: "Cơ bản", preset: "g1a",
         req: "Lắp LED đỏ ở D9 và LED xanh ở D10. Viết chương trình cho hai LED sáng luân phiên: LED đỏ sáng 1 giây (LED xanh tắt), rồi LED xanh sáng 1 giây (LED đỏ tắt), lặp lại liên tục.",
@@ -323,7 +323,7 @@ const GROUP_TASKS = {
           { name: "Khung code", code: true, lines: ["void loop() {", "  // Pha đỏ", "  digitalWrite(9, HIGH);", "  digitalWrite(10, LOW);", "  digitalWrite(11, ____);", "  delay(______);", "", "  // Pha xanh: con tự viết", "", "  // Pha vàng: con tự viết", "}"] },
         ] },
     ] },
-  "nhom2-k3w7p": { lab: "lab2", title: "Bài nhóm Lab 2: Nút nhấn và biến trở",
+  "nhom2-k3w7p": { lab: "lab2", title: "Bài nhóm Lab 2: Đèn hậu xe đạp",
     levels: [
       { id: "co-ban", name: "Cơ bản", preset: "g2a",
         req: "Lắp nút nhấn ở D12, biến trở ở A2, LED ở D9. LED nháy liên tục. Vặn biến trở để đổi tốc độ nháy: thời gian sáng và thời gian tắt đều bằng giá trị analogRead(A2), tính bằng mili giây. Giữ nút thì LED dừng nháy và tắt.",
