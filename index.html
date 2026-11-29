@@ -154,12 +154,42 @@ svg.drag-wire .pd { stroke: #ffd84d; stroke-width: 2.5; }
   aside.panel { overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* So tay */
+.st-wrap { position: fixed; inset: 0; z-index: 50; background: rgba(8,16,13,.45); display: flex; justify-content: flex-end; }
+.st-panel { background: var(--panel); color: var(--fg); width: min(860px, 100%); height: 100%; display: grid; grid-template-rows: auto auto 1fr; box-shadow: -10px 0 30px rgba(0,0,0,.25);
+  padding-top: env(safe-area-inset-top, 0px); padding-right: env(safe-area-inset-right, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.st-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.st-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.st-head input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; padding: 8px 12px; }
+.st-cats { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.st-cats button { padding: 5px 12px; border-radius: 999px; font-size: 14px; }
+.st-cats button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.st-main { display: grid; grid-template-columns: 230px 1fr; min-height: 0; }
+.st-list { overflow: auto; border-right: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.st-list button { text-align: left; border: 0; background: transparent; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; }
+.st-list button span { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.st-list button.on { background: var(--accent-soft); }
+.st-body { overflow: auto; padding: 16px 22px 40px; min-width: 0; }
+.st-body h2 { margin: 0 0 8px; font-size: 24px; font-weight: 800; text-wrap: balance; }
+.st-body h3 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.st-body p { margin: 0 0 8px; max-width: 62ch; }
+.st-tag { color: var(--accent); font-weight: 700; font-size: 13px; }
+.st-icon { width: 64px; height: 64px; float: right; margin: 0 0 8px 12px; }
+.st-icon svg { width: 100%; height: 100%; }
+.st-code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-family: var(--font-code); font-size: 13.5px; overflow-x: auto; margin: 0; white-space: pre; }
+.st-tab { border-collapse: collapse; margin: 10px 0; width: 100%; max-width: 560px; font-size: 14px; }
+.st-tab th, .st-tab td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.st-tab th { font-family: var(--font-code); font-weight: 600; white-space: nowrap; width: 1%; }
+.st-tips { margin: 0; padding-left: 20px; } .st-tips li { margin: 3px 0; }
+.st-see { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 640px) { .st-main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .st-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); } .st-list button { flex: none; } .st-list button span { display: none; } }
 </style>
 
 <div class="app">
   <header class="top">
     <h1>Bàn thí nghiệm MakerEdu</h1>
     <span class="sp"></span>
+    <button id="stBtn" type="button">Sổ tay</button>
     <label class="small" for="preset">Bài tập</label>
     <select id="preset"></select>
   </header>
@@ -177,6 +207,7 @@ svg.drag-wire .pd { stroke: #ffd84d; stroke-width: 2.5; }
       <canvas id="c3d" hidden aria-label="Mạch ở dạng 3D"></canvas>
       <div class="ov tl" id="hud"></div>
       <div class="ov tr">
+        <button id="infoBtn" hidden>Tìm hiểu</button>
         <button id="delBtn" hidden>Xoá</button>
         <div class="seg" role="group" aria-label="Kiểu xem"><button id="v2d" aria-pressed="true">2D</button><button id="v3d" aria-pressed="false">3D</button></div>
       </div>
@@ -191,13 +222,14 @@ svg.drag-wire .pd { stroke: #ffd84d; stroke-width: 2.5; }
         <div class="task"><h2 id="taskTitle"></h2><p id="taskText"></p></div>
         <div><h3>Mục tiêu</h3><ul class="list" id="goals"></ul></div>
         <div id="issuesBox"><h3>Cần sửa</h3><div class="list" id="issues"></div></div>
-        <div><h3>Linh kiện</h3><div class="tiles" id="tiles"></div><p class="small" style="margin:6px 0 0">Kéo vào bàn. Bấm vào dây hoặc module để chọn, rồi bấm Xoá.</p></div>
+        <div><h3>Linh kiện</h3><div class="tiles" id="tiles"></div><p class="small" style="margin:6px 0 0">Kéo vào bàn. Muốn đổi chỗ dây: kéo đầu dây sang chân khác. Muốn bỏ: bấm chọn rồi bấm Xoá.</p></div>
         <div class="foot"><button id="usbBtn">Cắm cáp USB</button><button class="primary big" data-go="2">Tiếp: viết code</button></div>
       </div>
       <!-- BUOC 2 -->
       <div class="pane" id="p2" hidden>
         <div class="rowsb"><h2>Chương trình</h2><select id="sample" aria-label="Mở chương trình mẫu"></select></div>
         <div class="editor"><div class="gutter" id="gutter"></div><textarea id="code" spellcheck="false" aria-label="Chương trình Arduino"></textarea></div>
+        <p class="small" style="margin:0">Nhấp đúp vào một lệnh để tra Sổ tay.</p>
         <div id="compileMsg"></div>
         <div class="foot"><button data-go="1">Quay lại mạch</button><button class="primary big" id="upload">Nạp chương trình</button></div>
       </div>
@@ -243,6 +275,13 @@ svg.drag-wire .pd { stroke: #ffd84d; stroke-width: 2.5; }
   </div>
 </div>
 
+<div class="st-wrap" id="sotay" hidden role="dialog" aria-modal="true" aria-label="Sổ tay">
+  <div class="st-panel">
+    <div class="st-head"><h2>Sổ tay</h2><input id="stQ" type="search" placeholder="Tìm: LED, pulseIn, ngưỡng..." aria-label="Tìm trong sổ tay"><button id="stClose" type="button">Đóng</button></div>
+    <div class="st-cats" id="stCats"></div>
+    <div class="st-main"><nav class="st-list" id="stList" aria-label="Mục"></nav><article class="st-body" id="stBody"></article></div>
+  </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
@@ -321,7 +360,7 @@ function analyze() {
   let short = false;
   for (const r in nets) {
     const net = nets[r];
-    if (net.v5 && net.gnd) { short = true; flag(net); issues.push({ lv: "err", head: "Chập mạch", msg: "5V đang nối thẳng với GND. Tìm dây tô đỏ nối V với G rồi xoá." }); }
+    if (net.v5 && net.gnd) { short = true; flag(net); issues.push({ lv: "err", head: "Chập mạch", msg: "5V đang nối thẳng với GND. Tìm dây tô đỏ nối V với G, kéo đầu dây ra chỗ khác hoặc xoá." }); }
     else if (net.pins.length && (net.v5 || net.gnd)) { flag(net); issues.push({ lv: "err", head: `Chân ${net.pins.map(pinName).join(", ")}`, msg: `Chân tín hiệu nối thẳng vào ${net.v5 ? "5V" : "GND"}. Khi chân xuất ${net.v5 ? "LOW" : "HIGH"} sẽ chập mạch.` }); }
     if (net.pins.length > 1) { flag(net); issues.push({ lv: "warn", head: "Hai chân dính nhau", msg: `Chân ${net.pins.map(pinName).join(" và ")} bị nối với nhau.` }); }
   }
@@ -1025,7 +1064,7 @@ function render2D() {
   }
   s += `<path id="ghost" d="" stroke="#ffd84d" stroke-width="3" stroke-dasharray="7 5" fill="none" pointer-events="none"/>`;
   svg.innerHTML = s;
-  $("delBtn").hidden = !sel;
+  $("delBtn").hidden = !sel; $("infoBtn").hidden = !(sel && sel.kind === "part");
 }
 function hitAt(e) {
   const el = document.elementFromPoint(e.clientX, e.clientY);
@@ -1044,7 +1083,12 @@ svg.addEventListener("pointerdown", e => {
   if (pin) { drag = { kind: "wire", from: pin.dataset.node, start: nodePos2(pin.dataset.node) }; svg.classList.add("drag-wire"); setHint("Thả vào một chân khác để nối dây."); }
   else if (conn) { drag = { kind: "cable", fromPart: conn.dataset.conn, start: nodePos2(conn.dataset.conn + ":V") }; svg.classList.add("drag-cable"); setHint("Thả vào một cổng trên shield (D9, D10, A0...)."); }
   else if (portEl) { drag = { kind: "cable", fromPort: portEl.dataset.port, start: nodePos2(`port:${portEl.dataset.port}:V`) }; svg.classList.add("drag-cable"); setHint("Thả vào đầu cắm trắng của một module."); }
-  else if (wire) { const w = C.wires.find(x => x.id === wire.dataset.wire); sel = { kind: "wire", id: w.id, cable: w.cable }; render2D(); return; }
+  else if (wire) {
+    const w = C.wires.find(x => x.id === wire.dataset.wire); sel = { kind: "wire", id: w.id, cable: w.cable };
+    const pa = nodePos2(w.a), pb = nodePos2(w.b), end = Math.hypot(pt.x - pa.x, pt.y - pa.y) < Math.hypot(pt.x - pb.x, pt.y - pb.y) ? "a" : "b";
+    const fixed = w.cable ? nodePos2(end === "a" ? w.b.replace(/:[GVST]$/, ":V") : w.a.replace(/:[GVST]$/, ":V")) : (end === "a" ? pb : pa);
+    drag = { kind: "rewire", w, end, start: fixed, x0: pt.x, y0: pt.y, moved: false }; render2D();
+  }
   else if (body) { const p = C.parts.find(q => q.id === body.dataset.part); sel = { kind: "part", id: p.id }; drag = { kind: "move", p, dx: pt.x - p.x, dy: pt.y - p.y, moved: false }; render2D(); }
   else { if (sel) { sel = null; render2D(); } drag = { kind: "pan", x: e.clientX, y: e.clientY, vb: { ...vb } }; }
   try { svg.setPointerCapture(e.pointerId); } catch (_) { }
@@ -1056,6 +1100,11 @@ svg.addEventListener("pointermove", e => {
   else if (drag.kind === "usb") { usbDragPt = { x: pt.x, y: pt.y }; render2D(); }
   else if (drag.kind === "pan") { const k = vb.w / svg.clientWidth; vb.x = drag.vb.x - (e.clientX - drag.x) * k; vb.y = drag.vb.y - (e.clientY - drag.y) * k; setVB(); }
   else if (drag.kind === "wire" || drag.kind === "cable") { const g = $("ghost"); if (g) g.setAttribute("d", wirePath(drag.start, pt)); }
+  else if (drag.kind === "rewire") {
+    if (!drag.moved && Math.hypot(pt.x - drag.x0, pt.y - drag.y0) < 10) return;
+    if (!drag.moved) { drag.moved = true; svg.classList.add(drag.w.cable ? "drag-cable" : "drag-wire"); setHint(drag.w.cable ? "Thả đầu cáp vào chỗ mới." : "Thả đầu dây vào chân mới."); for (const x of C.wires) if (x.cable ? x.cable === drag.w.cable : x.id === drag.w.id) { const el = svg.querySelector(`[data-wire="${x.id}"]`); if (el) el.style.opacity = ".25"; } }
+    const g = $("ghost"); if (g) g.setAttribute("d", wirePath(drag.start, pt));
+  }
 });
 function endDrag(e) {
   if (!drag) return;
@@ -1065,6 +1114,7 @@ function endDrag(e) {
   if (d.kind === "press") { d.p.pressed = false; refreshInputs(); return; }
   if (d.kind === "move") { if (d.moved) changed(); return; }
   if (d.kind === "pan") return;
+  if (d.kind === "rewire") { if (!d.moved) return; defaultHint(); if (e.type !== "pointercancel") rewire(d, hitAt(e)); render2D(); return; }
   if (d.kind === "usb") { const pt = svgPt(e), near = Math.hypot(pt.x - USB_PORT.x, pt.y - USB_PORT.y) < 80; usbDragPt = near ? null : { x: pt.x, y: pt.y }; plugUSB(near); defaultHint(); return; }
   defaultHint();
   if (e.type === "pointercancel") return;
@@ -1081,15 +1131,40 @@ function endDrag(e) {
   else part = h.conn || (h.node && !h.node.startsWith("port:") ? h.node.split(":")[0] : null);
   if (!part || !port) return;
   const P = PORT[port];
-  if (P.deco) { toast(`Cổng ${P.label} dùng cho giao tiếp UART, mô phỏng chưa hỗ trợ.`); return; }
-  if (P.power) { toast("POWER+ chỉ có 5V và GND, không có chân tín hiệu. Chọn cổng D hoặc A."); return; }
-  if (C.wires.some(w => w.cable && w.b.startsWith(`port:${port}:`))) { toast(`Cổng ${P.label} đã có cáp.`); return; }
-  if (C.wires.some(w => w.cable && w.a.startsWith(part + ":"))) { toast("Module này đã có cáp. Xoá cáp cũ trước."); return; }
+  const bad = cableCheck(part, port); if (bad) { toast(bad); return; }
   const roles = modPins(C.parts.find(q => q.id === part).type).map(r => r[0]);
-  if (roles.length === 4 && !P.pin2) { toast("Module này có 4 chân. Cắm vào cổng 4 chân: D12,13 hoặc I2C."); return; }
   const cid = uid("c");
   for (const r of roles) C.wires.push({ id: uid("w"), a: `${part}:${r}`, b: `port:${port}:${r}`, cable: cid });
   if (sim.running) toast("Mạch thật: rút cáp USB trước khi cắm module.");
+  changed();
+}
+function cableCheck(part, port, cid) {
+  const P = PORT[port];
+  if (P.deco) return `Cổng ${P.label} dùng cho giao tiếp UART, mô phỏng chưa hỗ trợ.`;
+  if (P.power) return "POWER+ chỉ có 5V và GND, không có chân tín hiệu. Chọn cổng D hoặc A.";
+  if (C.wires.some(w => w.cable && w.cable !== cid && w.b.startsWith(`port:${port}:`))) return `Cổng ${P.label} đã có cáp.`;
+  if (C.wires.some(w => w.cable && w.cable !== cid && w.a.startsWith(part + ":"))) return "Module này đã có cáp. Kéo đầu cáp cũ sang chỗ khác hoặc xoá đi.";
+  if (modPins(C.parts.find(q => q.id === part).type).length === 4 && !P.pin2) return "Module này có 4 chân. Cắm vào cổng 4 chân: D12,13 hoặc I2C.";
+  return "";
+}
+function rewire(d, h) {
+  const w = d.w;
+  if (w.cable) {
+    const ws = C.wires.filter(x => x.cable === w.cable), part = ws[0].a.split(":")[0], port = ws[0].b.split(":")[1];
+    let np = part, nq = port;
+    if (d.end === "b") nq = h.port || (h.node && h.node.startsWith("port:") ? h.node.split(":")[1] : null);
+    else np = h.conn || (h.node && !h.node.startsWith("port:") ? h.node.split(":")[0] : null);
+    if (!np || !nq || (np === part && nq === port)) return;
+    const bad = cableCheck(np, nq, w.cable); if (bad) { toast(bad); return; }
+    for (const x of ws) { const r = x.a.split(":").pop(); x.a = `${np}:${r}`; x.b = `port:${nq}:${r}`; }
+    if (sim.running) toast("Mạch thật: rút cáp USB trước khi cắm lại.");
+    changed(); return;
+  }
+  const other = d.end === "a" ? w.b : w.a;
+  if (!h.node || h.node === other || h.node === w[d.end]) return;
+  if (C.wires.some(x => x !== w && ((x.a === other && x.b === h.node) || (x.b === other && x.a === h.node)))) { toast("Hai chân này đã có dây nối."); return; }
+  w[d.end] = h.node;
+  if (sim.running) toast("Mạch thật: rút cáp USB trước khi nối dây.");
   changed();
 }
 svg.addEventListener("pointerup", endDrag);
@@ -1279,7 +1354,7 @@ let mode3d = false;
 function setMode(is3d) {
   if (is3d && !window.THREE) { toast("Không tải được thư viện 3D. Dùng chế độ 2D."); return; }
   mode3d = is3d; $("v2d").setAttribute("aria-pressed", !is3d); $("v3d").setAttribute("aria-pressed", is3d);
-  svg.hidden = is3d; canvas.hidden = !is3d; $("zoomBox").hidden = is3d; $("delBtn").hidden = is3d || !sel;
+  svg.hidden = is3d; canvas.hidden = !is3d; $("zoomBox").hidden = is3d; $("delBtn").hidden = is3d || !sel; $("infoBtn").hidden = is3d || !(sel && sel.kind === "part");
   defaultHint();
   if (is3d) { build3D(); resize(); }
 }
@@ -1812,7 +1887,7 @@ const when = (text, f) => ({ text, sticky: true, ok: () => sim.running && powere
 const PRESETS = {
   b1: { week: 18, title: "Lắp mạch Blink", text: "Kéo đầu cắm trắng của LED đỏ tới cổng D9. Sau đó viết code và nạp.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 40)], wires: [] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
   b2: { week: 18, title: "Nối bằng dây rời", text: "Nối 3 dây từ LED tới cổng D9: G với G, V với V, S với S.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY + 80)], wires: [] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
-  b3: { week: 18, title: "Tìm lỗi: đèn không sáng", text: "Bạn Nam nối dây nhưng đèn không sáng. Tìm dây sai, xoá rồi nối lại.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY + 60)], wires: [W_("L1:G", "port:D9:V", "#1c1c1c"), W_("L1:V", "port:D9:G", "#e5362f"), W_("L1:S", "port:D9:S", "#f2c230")] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
+  b3: { week: 18, title: "Tìm lỗi: đèn không sáng", text: "Bạn Nam nối dây nhưng đèn không sáng. Tìm 2 dây sai, kéo đầu dây sang đúng chân.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY + 60)], wires: [W_("L1:G", "port:D9:V", "#1c1c1c"), W_("L1:V", "port:D9:G", "#e5362f"), W_("L1:S", "port:D9:S", "#f2c230")] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
   b4: { week: 18, title: "Tìm lỗi: mạch mất điện", text: "Mạch bị chập nên mất điện. Tìm dây nối V với G rồi xoá.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9"), W_("port:PWR:V", "port:A3:G", "#3b8bff")] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
   b5: { week: 18, title: "LED disco", text: "Cắm LED đỏ vào D9, LED xanh vào D10. Nạp chương trình LED disco.", code: "disco", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 140), P("L2", "led", CX + 380, CY + 130, { color: "green" })], wires: [] }), goals: [need("L1", 9, "LED đỏ"), need("L2", 10, "LED xanh"), safe, ran] },
   b6: { week: 19, title: "Nút nhấn bật đèn", text: "Cắm nút nhấn vào D12, LED vào D9. Nạp code rồi giữ nút để bật đèn.", code: "nut", build: () => ({ parts: [P("B1", "button", CX - 390, CY + 60), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("B1", 12, "Nút nhấn"), need("L1", 9, "LED"), safe, ran, when("Giữ nút thì đèn sáng", () => val("B1").pressed && lit(9))] },
@@ -2259,6 +2334,127 @@ else loadPreset("b1");
 renderGutter(); setPowered(false);
 requestAnimationFrame(() => { fit(); resize(); });
 requestAnimationFrame(tick);
+// ===== Sổ tay: tra cứu linh kiện, lệnh, khái niệm =====
+const ST_CATS = [["board", "Bo mạch"], ["part", "Linh kiện"], ["cmd", "Lệnh"], ["code", "Cấu trúc code"], ["idea", "Khái niệm"]];
+const ST = [
+  // ---------- Bo mạch
+  { id: "uno", cat: "board", name: "Vietduino Uno", tag: "Arduino Uno", what: "Bộ não của mạch. Nó chạy chương trình con nạp vào, đọc cảm biến và bật tắt thiết bị.",
+    rows: [["Vi điều khiển", "ATmega328P"], ["Điện áp làm việc", "5V"], ["Dòng tối đa mỗi chân", "20 mA"], ["Cổng nạp", "USB-C, chip CH340"]],
+    tips: ["Máy tính không thấy cổng COM: cài driver CH340.", "Rút cáp USB trước khi cắm hoặc rút module."], see: ["shield", "usb"] },
+  { id: "shield", cat: "board", name: "MakerEdu Shield", tag: "tấm cắm trên Uno", what: "Tấm cắm gắn lên Uno. Mỗi cổng có sẵn 3 chân G, V, S nên chỉ cần cắm 1 sợi cáp.",
+    rows: [["D9, D10, D11", "Cổng digital, có PWM (analogWrite)"], ["D12,13", "Cổng 4 chân: S = D12, T = D13. Dùng cho siêu âm, cũng cắm được module 3 chân (dùng D12)"], ["A0 đến A3", "Cổng analog, đọc bằng analogRead"], ["I2C", "4 chân: SDA = A4, SCL = A5. Dùng cho màn hình LCD"], ["POWER+", "Chỉ có 5V và GND, không có tín hiệu"]],
+    tips: ["Dây G (đen) luôn vào G, V (đỏ) vào V, S (vàng) vào S.", "Cổng UART dùng để giao tiếp với module khác, bài lớp 8 chưa dùng."], see: ["gvs", "digital-analog", "pwm"] },
+  { id: "usb", cat: "board", name: "Cáp USB", tag: "nguồn và nạp code", what: "Một sợi cáp làm hai việc: cấp điện 5V cho mạch và nạp chương trình từ máy tính.",
+    tips: ["Bấm Nạp mà báo lỗi cổng: kiểm tra cáp, rồi chọn lại cổng COM trong Arduino IDE.", "Mạch bị chập thì máy tính tự ngắt điện cổng USB."], see: ["uno", "short"] },
+  // ---------- Linh kiện
+  { id: "led", cat: "part", type: "led", name: "LED", tag: "MKE-M01, đầu ra digital", what: "Đèn nhỏ. Chân S ở mức HIGH thì sáng, LOW thì tắt.", pin: "Cổng D9, D10, D11 (cổng nào cũng được, nhớ sửa số chân trong code).",
+    code: "pinMode(9, OUTPUT);\ndigitalWrite(9, HIGH);  // sáng\ndigitalWrite(9, LOW);   // tắt\nanalogWrite(9, 128);    // sáng một nửa", tips: ["Quên pinMode(chân, OUTPUT) thì đèn chỉ sáng rất mờ.", "Có 4 màu: đỏ, vàng, xanh lá, trắng."], see: ["digitalWrite", "pinMode", "pwm"], try: "b1" },
+  { id: "buzzer", cat: "part", type: "buzzer", name: "Còi", tag: "MKE-M03, đầu ra digital", what: "Phát tiếng kêu để báo hiệu. Dùng tone để chọn cao độ, noTone để tắt.", pin: "Cổng D hoặc A (A0 dùng như chân số 14).",
+    code: "tone(11, 1000);  // kêu 1000 Hz\ndelay(200);\nnoTone(11);      // tắt", tips: ["Số Hz càng lớn, tiếng càng cao. Tai nghe rõ khoảng 500 đến 3000 Hz.", "Còi kêu mãi không tắt: thiếu noTone."], see: ["tone", "digitalWrite"], try: "b9" },
+  { id: "vibe", cat: "part", type: "vibe", name: "Động cơ rung", tag: "Vibration Motor 1027", what: "Động cơ nhỏ hình đồng xu. Có điện thì rung, giống điện thoại rung. Dùng để báo cho người khiếm thị.", pin: "Cổng D9, D10, D11 (có PWM để chỉnh độ rung).",
+    code: "analogWrite(9, 255);  // rung mạnh nhất\nanalogWrite(9, 80);   // rung nhẹ\nanalogWrite(9, 0);    // tắt", tips: ["Dưới khoảng 60 thì động cơ có thể không quay."], see: ["analogWrite", "pwm"], try: "p3" },
+  { id: "button", cat: "part", type: "button", name: "Nút nhấn", tag: "đầu vào digital", what: "Nhấn giữ thì chân S là HIGH, thả ra là LOW.", pin: "Cổng D (ví dụ D12).",
+    code: "pinMode(12, INPUT);\nint nut = digitalRead(12);\nif (nut == HIGH) { ... }", tips: ["Muốn đếm số lần nhấn: so trạng thái lần này với lần trước, không đếm mỗi vòng loop."], see: ["digitalRead", "if"], try: "b6" },
+  { id: "pot", cat: "part", type: "pot", name: "Biến trở", tag: "đầu vào analog", what: "Núm vặn. Vặn hết bên này đọc ra 0, hết bên kia đọc ra 1023.", pin: "Cổng A0 đến A3.",
+    code: "int v = analogRead(A2);          // 0..1023\nint sang = map(v, 0, 1023, 0, 255);\nanalogWrite(9, sang);", see: ["analogRead", "map"], try: "b7" },
+  { id: "light", cat: "part", type: "light", name: "Cảm biến ánh sáng", tag: "MKE-S02, quang trở LDR", what: "Đo độ sáng của phòng. Càng sáng, giá trị đọc được càng lớn.", pin: "Cổng A0 đến A3.",
+    rows: [["Phòng tối", "khoảng 0 đến 200"], ["Phòng sáng đèn", "khoảng 300 đến 500"], ["Chiếu đèn pin", "gần 676"]],
+    code: "int lightValue = analogRead(A1);\nif (lightValue < 300) digitalWrite(9, HIGH);", tips: ["Cảm biến chạy ở 3.3V nên giá trị lớn nhất khoảng 676, không lên tới 1023.", "Ngưỡng 300 chỉ là ví dụ. Đo phòng học thật bằng Serial Monitor rồi mới chọn ngưỡng."], see: ["analogRead", "threshold"], try: "b8" },
+  { id: "flame", cat: "part", type: "flame", name: "Cảm biến lửa", tag: "MKE-S04, hồng ngoại", what: "Bắt ánh sáng hồng ngoại của ngọn lửa. Lửa càng gần, giá trị đọc được càng NHỎ.", pin: "Cổng A0 đến A3.",
+    rows: [["Không có lửa", "khoảng 676"], ["Lửa ở xa", "khoảng 300 đến 500"], ["Lửa sát cảm biến", "gần 0"]],
+    code: "int flameValue = analogRead(A0);\nif (flameValue < 300) {  // có lửa\n  tone(11, 1000);\n}", tips: ["Hay nhầm chiều: có lửa là số NHỎ, nên dùng dấu <.", "Ánh nắng mặt trời cũng có hồng ngoại, có thể báo nhầm."], see: ["analogRead", "threshold"], try: "b9" },
+  { id: "ultra", cat: "part", type: "ultra", name: "Cảm biến siêu âm", tag: "MKE-S01, HC-SR04", what: "Đo khoảng cách tới vật cản. Mắt T phát sóng siêu âm, mắt R nghe tiếng vọng về.", pin: "Cổng 4 chân D12,13: Echo ở D12, Trig ở D13.",
+    rows: [["Tầm đo", "2 cm đến khoảng 2 m (mô phỏng tới 200 cm)"], ["Trig", "Arduino phát xung 10 micro giây"], ["Echo", "Cảm biến trả về xung dài bằng thời gian sóng đi và về"]],
+    code: "digitalWrite(13, HIGH);\ndelayMicroseconds(10);\ndigitalWrite(13, LOW);\nlong t = pulseIn(12, HIGH, 30000);\nint cm = t * 0.034 / 2;", tips: ["Kết quả 0 cm: không có vật trong tầm đo. Code cần xử lý trường hợp này.", "Vật mềm (vải, bông) hút sóng, đo kém chính xác.", "Thứ tự chân Trig, Echo trên bo thật: kiểm tra nhãn in trên module."], see: ["pulseIn", "sonar", "function"], try: "b10" },
+  { id: "dht", cat: "part", type: "dht", name: "Cảm biến nhiệt độ, độ ẩm", tag: "DHT11", what: "Đo nhiệt độ (°C) và độ ẩm không khí (%).", pin: "Cổng D (ví dụ D10).",
+    rows: [["Nhiệt độ", "0 đến 50 °C, sai số khoảng 2 °C"], ["Độ ẩm", "20 đến 90 %"], ["Tốc độ đọc", "tối đa 1 lần mỗi giây"]],
+    code: "#include <MKL_DHT.h>\nMKL_DHT dht(10, DHT11);\n// trong setup:\ndht.begin();\n// trong loop:\nfloat t = dht.readTemperature();\nfloat h = dht.readHumidity();", tips: ["Đọc ra nan: cắm sai cổng hoặc sai số chân trong code.", "Dùng float, không dùng int, để giữ phần lẻ."], see: ["dht-cmd", "float"], try: "p4" },
+  { id: "lcd", cat: "part", type: "lcd", name: "Màn hình LCD 1602", tag: "giao tiếp I2C", what: "Màn hình chữ 2 dòng, mỗi dòng 16 ký tự.", pin: "Cổng I2C (SDA = A4, SCL = A5).",
+    code: "#include <MKL_LiquidCrystal_I2C.h>\nMKL_LiquidCrystal_I2C lcd(0x27, 16, 2);\n// trong setup:\nlcd.init();\nlcd.backlight();\n// trong loop:\nlcd.setCursor(0, 0);  // cột 0, dòng 0\nlcd.print(\"Xin chao\");", tips: ["Màn hình sáng mà không có chữ: thử địa chỉ 0x3F thay cho 0x27, hoặc vặn biến trở chỉnh độ tương phản sau lưng.", "Không gõ được dấu tiếng Việt.", "Chữ cũ còn sót: gọi lcd.clear() trước khi in."], see: ["lcd-cmd", "i2c"], try: "p4" },
+  // ---------- Lệnh
+  { id: "pinMode", cat: "cmd", name: "pinMode", syn: "pinMode(chân, OUTPUT hoặc INPUT);", what: "Khai báo một chân là đầu ra (OUTPUT) hay đầu vào (INPUT). Viết trong setup().", code: "pinMode(9, OUTPUT);  // LED\npinMode(12, INPUT);  // nút nhấn", tips: ["Thiếu pinMode OUTPUT: đèn sáng rất mờ, còi kêu nhỏ."], see: ["setup-loop", "io"] },
+  { id: "digitalWrite", cat: "cmd", name: "digitalWrite", syn: "digitalWrite(chân, HIGH hoặc LOW);", what: "Xuất 5V (HIGH) hoặc 0V (LOW) ra một chân.", code: "digitalWrite(9, HIGH);", tips: ["Viết đúng chữ hoa W: digitalWrite, không phải digitalwrite."], see: ["pinMode", "digital-analog"] },
+  { id: "digitalRead", cat: "cmd", name: "digitalRead", syn: "int x = digitalRead(chân);", what: "Đọc một chân: trả về HIGH (1) hoặc LOW (0).", code: "int nut = digitalRead(12);", see: ["button", "if"] },
+  { id: "analogRead", cat: "cmd", name: "analogRead", syn: "int x = analogRead(A0);", what: "Đọc điện áp ở chân A0 đến A3, đổi ra số từ 0 (0V) đến 1023 (5V).", code: "int v = analogRead(A1);\nSerial.println(v);", tips: ["Chỉ dùng với cổng A. Cổng D không đọc analog được."], see: ["digital-analog", "map"] },
+  { id: "analogWrite", cat: "cmd", name: "analogWrite", syn: "analogWrite(chân, 0..255);", what: "Xuất điện áp 'nửa vời' bằng cách bật tắt rất nhanh (PWM). 0 là tắt, 255 là mạnh nhất.", code: "analogWrite(9, 128);", tips: ["Chỉ dùng ở chân có PWM: D9, D10, D11 trên shield.", "Số lớn hơn 255 sẽ bị tràn, không sáng hơn."], see: ["pwm", "map"] },
+  { id: "delay", cat: "cmd", name: "delay", syn: "delay(mili giây);", what: "Dừng chương trình một lúc. 1000 mili giây = 1 giây.", code: "delay(500);  // nửa giây", tips: ["Trong lúc delay, Arduino không đọc cảm biến. Delay quá dài làm mạch phản ứng chậm."], see: ["delayMicroseconds", "millis"] },
+  { id: "delayMicroseconds", cat: "cmd", name: "delayMicroseconds", syn: "delayMicroseconds(micro giây);", what: "Dừng rất ngắn. 1000 micro giây = 1 mili giây. Dùng để phát xung Trig cho cảm biến siêu âm.", code: "delayMicroseconds(10);", see: ["delay", "ultra"] },
+  { id: "millis", cat: "cmd", name: "millis", syn: "unsigned long t = millis();", what: "Số mili giây kể từ lúc mạch bật. Dùng để đo thời gian mà không phải dừng chương trình.", code: "if (millis() - truoc > 1000) {\n  truoc = millis();\n  // việc làm mỗi giây\n}", see: ["delay"] },
+  { id: "Serial", cat: "cmd", name: "Serial", syn: "Serial.begin(9600); Serial.print(x); Serial.println(x);", what: "Gửi chữ và số từ Arduino lên máy tính để xem trong Serial Monitor. println xuống dòng sau khi in.", code: "Serial.begin(9600);       // trong setup\nSerial.print(\"Gia tri: \");\nSerial.println(v);", tips: ["Serial Monitor phải chọn cùng tốc độ 9600 baud.", "Không gõ dấu tiếng Việt trong chuỗi in ra."], see: ["serial-monitor"] },
+  { id: "tone", cat: "cmd", name: "tone, noTone", syn: "tone(chân, tần số); tone(chân, tần số, thời gian); noTone(chân);", what: "Cho còi kêu ở cao độ (Hz) chọn trước. noTone để tắt.", code: "tone(11, 1500, 200);  // kêu 0,2 giây rồi tự tắt\nnoTone(11);", see: ["buzzer"] },
+  { id: "map", cat: "cmd", name: "map", syn: "map(giá trị, từ thấp, từ cao, sang thấp, sang cao)", what: "Đổi một số từ khoảng này sang khoảng khác. Ví dụ đổi 0..1023 sang 0..255.", code: "int sang = map(v, 0, 1023, 0, 255);\n// khoảng cách 10..100 cm thành độ rung 255..60\nint rung = map(d, 10, 100, 255, 60);", tips: ["map không chặn số vượt khoảng. Dùng thêm constrain."], see: ["constrain", "analogWrite"] },
+  { id: "constrain", cat: "cmd", name: "constrain", syn: "constrain(x, thấp, cao)", what: "Ép một số nằm trong khoảng. Nhỏ hơn thấp thì thành thấp, lớn hơn cao thì thành cao.", code: "int d2 = constrain(d, 5, 60);", see: ["map"] },
+  { id: "pulseIn", cat: "cmd", name: "pulseIn", syn: "long t = pulseIn(chân, HIGH, thời gian chờ);", what: "Đo một xung HIGH dài bao nhiêu micro giây. Dùng với chân Echo của cảm biến siêu âm.", code: "long t = pulseIn(12, HIGH, 30000);", tips: ["Luôn ghi thời gian chờ (30000 = 30 ms). Thiếu nó, mỗi lần không có vật mạch phải đợi 1 giây.", "Trả về 0 khi hết thời gian chờ mà không có xung."], see: ["ultra", "sonar"] },
+  { id: "lcd-cmd", cat: "cmd", name: "lcd.init, setCursor, print, clear", syn: "lcd.init(); lcd.backlight(); lcd.setCursor(cột, dòng); lcd.print(x); lcd.clear();", what: "Các lệnh điều khiển màn hình LCD. Cột từ 0 đến 15, dòng 0 hoặc 1.", code: "lcd.setCursor(0, 1);\nlcd.print(nhietDo, 1);  // 1 chữ số sau dấu phẩy", see: ["lcd"] },
+  { id: "dht-cmd", cat: "cmd", name: "dht.readTemperature, readHumidity", syn: "float t = dht.readTemperature(); float h = dht.readHumidity();", what: "Đọc nhiệt độ và độ ẩm từ cảm biến DHT11. Nhớ gọi dht.begin() trong setup.", code: "float t = dht.readTemperature();\nif (t > 35) { ... }", see: ["dht", "float"] },
+  // ---------- Cấu trúc code
+  { id: "setup-loop", cat: "code", name: "setup và loop", what: "setup() chạy 1 lần khi mạch bật: đặt pinMode, Serial.begin. loop() chạy lặp lại mãi mãi: đọc cảm biến, ra quyết định.", code: "void setup() {\n  pinMode(9, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(9, HIGH);\n}" , see: ["pinMode"] },
+  { id: "var", cat: "code", name: "Biến", what: "Chỗ để nhớ một giá trị. Khai báo kiểu, đặt tên, rồi gán.", rows: [["int", "số nguyên, -32768 đến 32767"], ["long", "số nguyên lớn, dùng cho pulseIn, millis"], ["float", "số có phần lẻ, như 28.5"], ["const int", "hằng số, không đổi được, như chân TRIG = 13"]], code: "int dem = 0;\nconst int TRIG = 13;\nfloat nhietDo = 28.5;", tips: ["int chỉ tới 32767. Số lớn hơn sẽ bị tràn thành số âm."], see: ["float"] },
+  { id: "float", cat: "code", name: "float", what: "Kiểu số có phần thập phân. Dùng cho nhiệt độ, độ ẩm, phép chia có lẻ.", code: "float t = 28.6;\nint a = t;  // a = 28, mất phần lẻ", see: ["var"] },
+  { id: "if", cat: "code", name: "if, else if, else", what: "Rẽ nhánh: đúng thì làm việc này, sai thì làm việc khác. Kiểm tra lần lượt từ trên xuống.", code: "if (d > 50) {\n  // xa\n} else if (d > 20) {\n  // gần\n} else {\n  // rất gần\n}", tips: ["So sánh bằng dùng ==, không phải =.", "Sau if (...) không có dấu ;."], see: ["compare"] },
+  { id: "compare", cat: "code", name: "So sánh và kết hợp", rows: [["==", "bằng"], ["!=", "khác"], ["< >", "nhỏ hơn, lớn hơn"], ["<= >=", "nhỏ hơn hoặc bằng, lớn hơn hoặc bằng"], ["&&", "và: cả hai cùng đúng"], ["||", "hoặc: một trong hai đúng"], ["!", "phủ định"]], what: "Dùng trong if để đặt điều kiện.", code: "if (d >= 20 && d <= 50) { ... }", tips: ["Viết 20 <= d <= 50 là SAI trong C++. Phải tách bằng &&."], see: ["if"] },
+  { id: "for", cat: "code", name: "Vòng lặp for", what: "Lặp lại một việc nhiều lần với biến đếm.", code: "for (int i = 0; i < 3; i++) {\n  tone(11, 1000);\n  delay(100);\n  noTone(11);\n  delay(100);\n}", see: ["array"] },
+  { id: "array", cat: "code", name: "Mảng", what: "Một biến chứa nhiều giá trị, đánh số từ 0.", code: "int leds[] = {9, 10, 11};\npinMode(leds[0], OUTPUT);  // chân 9", see: ["for"] },
+  { id: "function", cat: "code", name: "Hàm tự viết", what: "Gom nhiều lệnh thành một tên để gọi lại. Hàm có thể trả về một giá trị bằng return.", code: "int doKhoangCach() {\n  // ... phát xung, pulseIn ...\n  return t * 0.034 / 2;\n}\n\nint d = doKhoangCach();", tips: ["Hàm trả số thì khai báo int, hàm không trả gì thì khai báo void."], see: ["setup-loop"] },
+  { id: "include", cat: "code", name: "#include và thư viện", what: "Thư viện là code người khác viết sẵn. #include để dùng nó, ví dụ thư viện LCD, DHT.", code: "#include <MKL_DHT.h>\n#include <MKL_LiquidCrystal_I2C.h>", tips: ["Báo lỗi 'No such file': cài thư viện trong Arduino IDE (Library Manager) trước."], see: ["lcd", "dht"] },
+  { id: "syntax", cat: "code", name: "Lỗi cú pháp hay gặp", rows: [["expected ';'", "thiếu dấu ; ở cuối dòng phía trên"], ["was not declared", "gõ sai tên lệnh/biến, hoặc sai chữ hoa chữ thường"], ["expected '}'", "thiếu dấu } đóng khối"]], what: "Arduino IDE chỉ nạp được khi code không có lỗi cú pháp. Đọc số dòng trong thông báo lỗi trước.", see: ["setup-loop"] },
+  // ---------- Khái niệm
+  { id: "gvs", cat: "idea", name: "G, V, S", what: "Mỗi module có 3 chân. G (GND, dây đen) là 0V. V (5V, dây đỏ) là nguồn. S (Signal, dây vàng) là tín hiệu nói chuyện với Arduino.", tips: ["Cắm ngược G và V: module không chạy, có thể hỏng."], see: ["short", "shield"] },
+  { id: "short", cat: "idea", name: "Chập mạch", what: "5V nối thẳng vào GND, không qua linh kiện nào. Dòng điện rất lớn, mạch nóng và mất điện.", tips: ["Luôn rút cáp USB trước khi sửa dây."], see: ["gvs"] },
+  { id: "io", cat: "idea", name: "Đầu vào, đầu ra", what: "Đầu vào đưa thông tin VÀO Arduino: nút nhấn, cảm biến. Đầu ra nhận lệnh TỪ Arduino: LED, còi, động cơ, màn hình.", rows: [["Đầu vào", "nút nhấn, biến trở, cảm biến ánh sáng, lửa, siêu âm, DHT11"], ["Đầu ra", "LED, còi, động cơ rung, LCD"]], see: ["pinMode"] },
+  { id: "digital-analog", cat: "idea", name: "Digital và analog", what: "Digital chỉ có 2 mức: HIGH hoặc LOW, như công tắc. Analog có nhiều mức: 0 đến 1023, như núm vặn âm lượng.", rows: [["Digital", "digitalRead, digitalWrite"], ["Analog", "analogRead (cổng A), analogWrite (PWM)"]], see: ["analogRead", "pwm"] },
+  { id: "pwm", cat: "idea", name: "PWM", what: "Bật tắt chân rất nhanh (khoảng 500 lần mỗi giây). Bật lâu hơn tắt thì đèn trông sáng hơn, động cơ quay mạnh hơn.", see: ["analogWrite"] },
+  { id: "threshold", cat: "idea", name: "Ngưỡng", what: "Con số dùng để quyết định. Ví dụ ánh sáng dưới 300 thì coi là tối. Chọn ngưỡng bằng cách đo thật rồi ghi vào bảng.", tips: ["Đo trong cả hai trường hợp (sáng và tối), chọn số nằm giữa."], see: ["serial-monitor", "if"] },
+  { id: "serial-monitor", cat: "idea", name: "Serial Monitor", what: "Cửa sổ trong Arduino IDE hiện số liệu Arduino gửi lên. Dùng để xem cảm biến đọc ra bao nhiêu và tìm lỗi.", see: ["Serial"] },
+  { id: "sonar", cat: "idea", name: "Đo khoảng cách bằng siêu âm", what: "Sóng âm đi khoảng 0,034 cm mỗi micro giây. Sóng đi tới vật rồi dội về, nên quãng đường gấp đôi khoảng cách. Vì vậy: khoảng cách = thời gian × 0,034 ÷ 2.", rows: [["Vật cách 10 cm", "Echo khoảng 588 micro giây"], ["Vật cách 50 cm", "khoảng 2941 micro giây"], ["Vật cách 100 cm", "khoảng 5882 micro giây"]], see: ["ultra", "pulseIn"] },
+  { id: "i2c", cat: "idea", name: "I2C", what: "Cách nói chuyện chỉ cần 2 dây tín hiệu: SDA (dữ liệu) và SCL (nhịp). Nhiều thiết bị dùng chung 2 dây, mỗi thiết bị có một địa chỉ như 0x27.", see: ["lcd"] },
+];
+const STI = Object.fromEntries(ST.map(e => [e.id, e]));
+const ST_ALIAS = { digitalwrite: "digitalWrite", noTone: "tone", Serial: "Serial", print: "Serial", println: "Serial", begin: "Serial", setCursor: "lcd-cmd", backlight: "lcd-cmd", init: "lcd-cmd", clear: "lcd-cmd", readTemperature: "dht-cmd", readHumidity: "dht-cmd", setup: "setup-loop", loop: "setup-loop", int: "var", long: "var", const: "var", else: "if", OUTPUT: "pinMode", INPUT: "pinMode", HIGH: "digitalWrite", LOW: "digitalWrite", A0: "analogRead", A1: "analogRead", A2: "analogRead", A3: "analogRead", void: "function", return: "function" };
+let stCur = "uno", stCat = "board";
+function stEntry(e) {
+  const P_ = TYPES[e.type];
+  let h = `<p class="st-tag">${esc(ST_CATS.find(c => c[0] === e.cat)[1])}${e.tag ? " · " + esc(e.tag) : ""}</p><h2>${esc(e.name)}</h2>`;
+  if (e.type && TILE_ICON[e.type]) h += `<div class="st-icon">${TILE_ICON[e.type]("#ff3b30")}</div>`;
+  h += `<p>${esc(e.what)}</p>`;
+  if (e.syn) h += `<h3>Cách viết</h3><pre class="st-code">${esc(e.syn)}</pre>`;
+  if (e.pin) h += `<h3>Cắm vào</h3><p>${esc(e.pin)}</p>`;
+  if (e.rows) h += `<table class="st-tab">${e.rows.map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</table>`;
+  if (e.code) h += `<h3>Ví dụ</h3><pre class="st-code">${esc(e.code)}</pre>`;
+  if (e.tips) h += `<h3>Lưu ý</h3><ul class="st-tips">${e.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
+  const btns = [];
+  if (e.try && PRESETS[e.try]) btns.push(`<button class="primary" data-sttry="${e.try}">Thử bài: ${esc(PRESETS[e.try].title)}</button>`);
+  if (e.see) btns.push(...e.see.filter(s => STI[s]).map(s => `<button data-stgo="${s}">${esc(STI[s].name)}</button>`));
+  if (btns.length) h += `<h3>Xem thêm</h3><div class="st-see">${btns.join("")}</div>`;
+  return h;
+}
+function stRender() {
+  const q = $("stQ").value.trim().toLowerCase();
+  const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
+  const list = q ? ST.filter(e => norm(e.name + " " + (e.tag || "") + " " + e.what + " " + (e.syn || "")).includes(norm(q))) : ST.filter(e => e.cat === stCat);
+  $("stCats").innerHTML = ST_CATS.map(([k, v]) => `<button data-stcat="${k}" aria-pressed="${!q && k === stCat}">${v}</button>`).join("");
+  $("stList").innerHTML = list.length ? list.map(e => `<button data-stgo="${e.id}" class="${e.id === stCur ? "on" : ""}"><b>${esc(e.name)}</b>${e.tag ? `<span>${esc(e.tag)}</span>` : ""}</button>`).join("") : `<p class="small">Không tìm thấy.</p>`;
+  $("stBody").innerHTML = stEntry(STI[stCur]);
+}
+function openSoTay(id) {
+  if (id && !STI[id]) id = ST_ALIAS[id];
+  if (id && STI[id]) { stCur = id; stCat = STI[id].cat; $("stQ").value = ""; }
+  $("sotay").hidden = false; stRender(); $("stBody").scrollTop = 0; $("stQ").focus({ preventScroll: true });
+}
+$("stBtn").onclick = () => openSoTay(sel && sel.kind === "part" ? (C.parts.find(p => p.id === sel.id) || {}).type : null);
+$("stClose").onclick = () => { $("sotay").hidden = true; };
+$("sotay").addEventListener("click", e => {
+  if (e.target === $("sotay")) { $("sotay").hidden = true; return; }
+  const c = e.target.closest("[data-stcat]"), g = e.target.closest("[data-stgo]"), t = e.target.closest("[data-sttry]");
+  if (c) { stCat = c.dataset.stcat; $("stQ").value = ""; stCur = ST.find(x => x.cat === stCat).id; stRender(); }
+  else if (g) { stCur = g.dataset.stgo; if (!$("stQ").value) stCat = STI[stCur].cat; stRender(); $("stBody").scrollTop = 0; }
+  else if (t) { $("sotay").hidden = true; loadPreset(t.dataset.sttry); }
+});
+$("stQ").addEventListener("input", stRender);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sotay").hidden) $("sotay").hidden = true; });
+// Nhấp đúp vào một từ trong code để tra
+ta.addEventListener("dblclick", () => { const w = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim(); if (STI[w] || ST_ALIAS[w]) openSoTay(w); });
+$("infoBtn").onclick = () => { const p = sel && C.parts.find(q => q.id === sel.id); if (p) openSoTay(p.type); };
 </script>
 
 </html>
