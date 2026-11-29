@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kiểm tra mã lab</title>
+<title>Kiểm tra mã · MakerEdu Lab</title>
 <meta name="robots" content="noindex">
 <style>
 :root { --bg: #edf1ef; --panel: #fff; --line: #d4ddd9; --fg: #15211d; --muted: #5a6b65; --accent: #00808a; --ok: #1d8450; --ok-soft: #e1f3e8; --err: #c23a2e; --err-soft: #fbe4e1; color-scheme: light; }
@@ -24,30 +24,51 @@ p { margin: 0; color: var(--muted); font-size: 14px; } a { color: var(--accent);
 <body>
 <main>
   <a href="./">← Trang chủ</a>
-  <h1>Kiểm tra mã trên thẻ hoàn thành</h1>
-  <p>Gõ đúng thông tin in trên thẻ học sinh nộp. Không phân biệt chữ hoa, chữ thường hay dấu tiếng Việt.</p>
+  <h1>Kiểm tra mã</h1>
+  <h2 style="margin:8px 0 0;font-size:18px">Chứng chỉ cá nhân</h2>
+  <p>Gõ đúng thông tin in trên chứng chỉ học sinh nộp. Không phân biệt chữ hoa, chữ thường hay dấu tiếng Việt.</p>
   <form id="f">
     <label>Họ và tên<input id="n" required></label>
     <label>Lớp<input id="c" required></label>
     <label>Lab<select id="l"></select></label>
     <label>Ngày hoàn thành (dd/mm/yyyy)<input id="d" required placeholder="29/11/2026"></label>
+    <label>Điểm trắc nghiệm (ví dụ 4/5; để trống nếu chứng chỉ không có)<input id="sc" placeholder="4/5"></label>
     <label>Mã xác nhận<input id="k" required maxlength="6" style="text-transform:uppercase;letter-spacing:.15em;font-family:Consolas,monospace"></label>
   </form>
   <div id="r" class="res" hidden role="status"></div>
-  <p>Mã giúp phát hiện thẻ bị sửa tên, lớp hoặc ngày, hoặc thẻ chép của bạn khác. Mã không thay được việc xem video và ảnh mạch thật.</p>
+  <p>Mã giúp phát hiện chứng chỉ bị sửa tên, lớp, ngày, điểm, hoặc chứng chỉ chép của bạn khác.</p>
+  <h2 style="margin:16px 0 0;font-size:18px">Mã sơ đồ bài nhóm</h2>
+  <form id="g">
+    <label>Lớp<input id="gc" required></label>
+    <label>Nhóm số<input id="gn" required inputmode="numeric"></label>
+    <label>Bài nhóm và mức<select id="gl"></select></label>
+    <label>Ngày (dd/mm/yyyy)<input id="gd" required placeholder="29/11/2026"></label>
+    <label>Mã sơ đồ<input id="gk" required maxlength="6" style="text-transform:uppercase;letter-spacing:.15em;font-family:Consolas,monospace"></label>
+  </form>
+  <div id="gr" class="res" hidden role="status"></div>
 </main>
 <script src="js/common.js"></script>
+<script src="js/lab-content.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 $("l").innerHTML = LABS.map(l => `<option value="${l.id}">Lab ${l.n}: ${l.title}</option>`).join("");
 function check() {
   const n = $("n").value, c = $("c").value, d = $("d").value.trim(), k = $("k").value.trim().toUpperCase(), r = $("r");
   if (!n || !c || !/^\d{2}\/\d{2}\/\d{4}$/.test(d) || k.length < 6) { r.hidden = true; return; }
-  const ok = labCode(n, c, $("l").value, d) === k;
+  const ok = labCode(n, c, $("l").value, d, $("sc").value.trim()) === k;
   r.hidden = false; r.className = "res " + (ok ? "ok" : "bad");
-  r.textContent = ok ? "Mã đúng. Thẻ khớp với tên, lớp, lab và ngày." : "Mã không khớp. Kiểm tra lại cách gõ tên, lớp, ngày, hoặc thẻ đã bị sửa.";
+  r.textContent = ok ? "Mã đúng. Chứng chỉ khớp với tên, lớp, lab, ngày và điểm." : "Mã không khớp. Kiểm tra lại cách gõ tên, lớp, ngày, hoặc chứng chỉ đã bị sửa.";
 }
-$("f").addEventListener("input", check); $("f").addEventListener("submit", e => { e.preventDefault(); check(); });
+$("f").addEventListener("input", check);
+$("gl").innerHTML = Object.values(GROUP_TASKS).flatMap(g => g.levels.map(L => `<option value="g:${g.lab}:${L.id}">${g.title} · ${L.name}</option>`)).join("");
+function gcheck() {
+  const c = $("gc").value, n = $("gn").value.trim(), d = $("gd").value.trim(), k = $("gk").value.trim().toUpperCase(), r = $("gr");
+  if (!c || !n || !/^\d{2}\/\d{2}\/\d{4}$/.test(d) || k.length < 6) { r.hidden = true; return; }
+  const ok = labCode("nhom " + n, c, $("gl").value, d) === k;
+  r.hidden = false; r.className = "res " + (ok ? "ok" : "bad");
+  r.textContent = ok ? "Mã sơ đồ đúng: nhóm đã lắp đúng sơ đồ trên web ngày này." : "Mã không khớp. Kiểm tra lớp, số nhóm, mức và ngày.";
+}
+$("g").addEventListener("input", gcheck); $("f").addEventListener("submit", e => { e.preventDefault(); check(); });
 </script>
 </body>
 </html>

@@ -79,7 +79,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 .head p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
 
 /* Quy trình */
-.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: s; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; counter-reset: s; }
 .steps li { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; counter-increment: s; }
 .steps li::before { content: "0" counter(s); font: 700 12px var(--mono); color: var(--accent); letter-spacing: .08em; }
 .steps b { display: block; font-size: 16px; margin: 4px 0 2px; }
@@ -173,17 +173,19 @@ footer a { color: var(--muted); }
 </div>
 
 <section class="block in" aria-labelledby="hFlow">
-  <div class="head"><div><h2 id="hFlow">Cách làm một lab</h2><p>Mỗi lab đi qua 4 bước. Nhóm 4 bạn cùng làm và cùng điền một phiếu.</p></div></div>
+  <div class="head"><div><h2 id="hFlow">Cách làm một lab</h2><p>Mỗi bạn tự làm lab trên máy của mình. Làm xong bước trước mới mở bước sau.</p></div></div>
   <ol class="steps">
-    <li><b>Mô phỏng</b><span>Làm lần lượt từng nhiệm vụ trên web. Làm đúng mới mở nhiệm vụ tiếp theo.</span></li>
-    <li><b>Chụp sơ đồ 2D</b><span>Mạch đạt hết mục tiêu thì chụp sơ đồ mạch 2D trên web.</span></li>
-    <li><b>Mạch thật</b><span>Lắp mạch bằng bộ kit, nạp code bằng Arduino IDE, chụp ảnh và quay video mạch chạy.</span></li>
-    <li><b>Phiếu lab</b><span>Dán sơ đồ 2D, ảnh code, ảnh mạch thật, link video. Ghi nhiệm vụ và đánh giá của từng thành viên.</span></li>
+    <li><b>Lý thuyết</b><span>Đọc các thẻ ngắn về linh kiện và câu lệnh. Trả lời đúng câu hỏi của thẻ để đi tiếp.</span></li>
+    <li><b>Lắp mạch</b><span>Kéo linh kiện, cắm đúng cổng theo yêu cầu cho tới khi đạt hết mục tiêu mạch.</span></li>
+    <li><b>Viết code</b><span>Sửa hoặc viết chương trình trên web, bấm Nạp. Nạp được là không còn lỗi cú pháp.</span></li>
+    <li><b>Chạy</b><span>Chạy mô phỏng, quan sát linh kiện. Kết quả đúng thì đạt mục tiêu chạy.</span></li>
+    <li><b>Trắc nghiệm</b><span>Trả lời 5 câu. Đúng từ 4 câu trở lên là đạt. Chưa đạt thì làm lại.</span></li>
+    <li><b>Chứng chỉ</b><span>Tải chứng chỉ PNG có họ tên, lớp, điểm và mã xác nhận, rồi nộp lên Canvas.</span></li>
   </ol>
 </section>
 
 <section class="block in" id="labs" aria-labelledby="hLabs">
-  <div class="head"><div><h2 id="hLabs">Các lab</h2><p>Mỗi lab có một phiếu riêng. Có thể mở lab bất kỳ, nhưng các nhiệm vụ trong một lab phải làm theo thứ tự.</p></div></div>
+  <div class="head"><div><h2 id="hLabs">Các lab</h2><p>Có thể mở lab bất kỳ. Các bước trong một lab phải làm theo thứ tự.</p></div></div>
   <div class="labs" id="labList"></div>
 </section>
 
@@ -210,7 +212,7 @@ footer a { color: var(--muted); }
 <script src="js/common.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const PORTS = { lab1: ["LED", "D9", "D10"], lab2: ["Nút nhấn", "D12", "Biến trở", "A2", "LED", "D9"], lab3: ["Cảm biến ánh sáng", "A1", "LED", "D9"], lab4: ["Cảm biến lửa", "A0", "LED", "D9", "Còi", "D11"], lab5: ["Siêu âm", "D12,13"] };
+const PORTS = { lab1: ["LED", "D9"], lab2: ["Nút nhấn", "D12", "Biến trở", "A2", "LED", "D9"], lab3: ["Cảm biến ánh sáng", "A1", "LED", "D9"], lab4: ["Cảm biến lửa", "A0", "LED", "D9", "Còi", "D11"], lab5: ["Siêu âm", "D12,13"] };
 const pr = getProg();
 $("name").value = pr.name || ""; $("cls").value = pr.cls || "";
 for (const id of ["name", "cls"]) $(id).addEventListener("input", () => setProg(p => { p.name = $("name").value.trim(); p.cls = $("cls").value.trim(); }));
@@ -224,8 +226,8 @@ $("labList").innerHTML = LABS.map(l => {
   return `<article class="lab ${st.done ? "done" : ""}">
     <div class="no" aria-hidden="true">0${l.n}</div>
     <div><h3>Lab ${l.n}. ${esc(l.title)}</h3><p>${esc(l.sub)}</p>
-      <div class="meta">${tags.join("")}<span class="mis" aria-label="Đã xong ${st.n} trên ${st.total} nhiệm vụ">${l.missions.map(k => `<i class="${missionDone(k) ? "on" : ""}"></i>`).join("")}</span><span>${st.done ? "Đã hoàn thành mô phỏng" : `${st.n}/${st.total} nhiệm vụ`}</span></div></div>
-    <div class="act"><a class="btn go" href="lab.html#${l.id}">${label}</a><a class="btn sheet" href="phieu/Phieu_Lab${l.n}.docx" download>Tải phiếu Lab ${l.n}</a></div>
+      <div class="meta">${tags.join("")}<span class="mis" aria-label="Đã xong ${st.n} trên ${st.total} bước">${l.missions.map(k => `<i class="${missionDone(k) ? "on" : ""}"></i>`).join("")}</span><span>${st.done ? "Đã hoàn thành" : `${st.n}/${st.total} bước`}</span></div></div>
+    <div class="act"><a class="btn go" href="lab.html#${l.id}">${label}</a></div>
   </article>`;
 }).join("");
 $("proj").innerHTML = PROJECTS.map(p => `<a class="tile" href="lab.html#${p.id}"><span class="tag">FeelTech</span><h3>${esc(p.title)}</h3><p>${esc(p.sub)}</p>${missionDone(p.id) ? `<span class="st">Đã chạy đúng</span>` : ""}</a>`).join("");
