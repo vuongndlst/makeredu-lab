@@ -183,6 +183,12 @@ svg.drag-wire .pd { stroke: #ffd84d; stroke-width: 2.5; }
 .st-tips { margin: 0; padding-left: 20px; } .st-tips li { margin: 3px 0; }
 .st-see { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 640px) { .st-main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .st-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); } .st-list button { flex: none; } .st-list button span { display: none; } }
+.scene { width: 100%; height: auto; display: block; border-radius: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.scene .sw { animation: swp .75s linear infinite; }
+@keyframes swp { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0; } }
+.scene .flick { animation: flick .35s ease-in-out infinite alternate; transform-origin: 0 63px; }
+@keyframes flick { from { transform: scale(1, 1); } to { transform: scale(.9, 1.08); } }
+@media (prefers-reduced-motion: reduce) { .scene .sw, .scene .flick { animation: none; } }
 </style>
 
 <div class="app">
@@ -1963,6 +1969,99 @@ function changed() {
   if (ANA.short && powered) cutPower("Chập mạch: shield ngắt điện để bảo vệ máy tính. Sửa dây rồi nạp lại.");
   save();
 }
+// ===== Cảnh thật: kéo vật trong cảnh để đổi giá trị cảm biến =====
+const SC_W = 360, SC_H = 132;
+const U_X0 = 58, U_K = (SC_W - 24 - U_X0) / 250;  // siêu âm: px mỗi cm
+const F_X0 = 62, F_K = (SC_W - 30 - F_X0) / 100;  // lửa: 0..100 cm
+const scObj = () => ({ p1: ["wall", "Tường"], p2: ["kid", "Em bé"], p3: ["pole", "Cột điện"], b15: ["kid", "Người"] }[presetKey] || ["box", "Vật cản"]);
+function sceneFromValue(p) {
+  if (p.type === "flame") { if (p.value > 0) p.fd = 100 - p.value; p.lit = p.value > 0; }
+  if (p.type === "light") { p.lamp = false; p.cur = Math.max(0, Math.min(1, (p.value - 60) / 380)); }
+}
+function sceneValue(p) {
+  if (p.type === "flame") { p.fd = Math.max(0, Math.min(100, Math.round(p.fd ?? 40))); p.value = p.lit ? 100 - p.fd : 0; }
+  if (p.type === "light") p.value = Math.round(Math.min(676, 60 + (p.cur ?? 0.9) * 380 + (p.lamp ? 230 : 0)));
+}
+function sceneHTML(p) {
+  const id = p.id; let s = "";
+  if (p.type === "ultra") {
+    const [kind, name] = scObj();
+    s += `<rect width="${SC_W}" height="${SC_H}" rx="10" fill="#e7f0f3"/><rect y="104" width="${SC_W}" height="28" fill="#cdd8d2"/>`;
+    s += `<rect x="6" y="62" width="36" height="42" rx="3" fill="#2b5a8c"/><rect x="40" y="52" width="10" height="40" rx="2" fill="#17191b"/><circle cx="46" cy="62" r="5" fill="#c9ced2"/><circle cx="46" cy="82" r="5" fill="#c9ced2"/>`;
+    s += `<g id="sw-${id}" fill="none" stroke="#00808a" stroke-width="2.5" stroke-linecap="round">${[0, 1, 2].map(i => `<path class="sw" style="animation-delay:${i * .25}s" d="M0,-12 q5,12 0,24"/>`).join("")}</g>`;
+    for (let c = 0; c <= 250; c += 50) s += `<line x1="${U_X0 + c * U_K}" y1="104" x2="${U_X0 + c * U_K}" y2="110" stroke="#5a6b65"/><text x="${U_X0 + c * U_K}" y="123" font-size="10" fill="#3c4a45" text-anchor="middle">${c}${c ? "" : " cm"}</text>`;
+    s += `<rect x="${U_X0 + 200 * U_K}" y="104" width="${50 * U_K}" height="5" fill="#c23a2e" opacity=".35"/>`;
+    s += `<g id="ob-${id}" data-sdrag="${id}" style="cursor:grab">`;
+    if (kind === "wall") s += `<rect x="0" y="22" width="26" height="82" fill="#b5653f"/>${[0, 1, 2, 3, 4, 5, 6].map(r => `<line x1="0" y1="${34 + r * 11}" x2="26" y2="${34 + r * 11}" stroke="#8d4a2c"/>`).join("")}`;
+    else if (kind === "kid") s += `<circle cx="12" cy="44" r="9" fill="#f1c7a0"/><rect x="3" y="55" width="18" height="28" rx="6" fill="#e5362f"/><rect x="5" y="82" width="6" height="22" fill="#2b3a55"/><rect x="13" y="82" width="6" height="22" fill="#2b3a55"/>`;
+    else if (kind === "pole") s += `<rect x="4" y="8" width="12" height="96" fill="#8a8f93"/><rect x="-4" y="14" width="28" height="5" fill="#6d7276"/>`;
+    else s += `<rect x="0" y="58" width="40" height="46" rx="3" fill="#c99a5b"/><path d="M0,72 h40" stroke="#a87a3f"/>`;
+    s += `<rect x="-10" y="0" width="60" height="110" fill="transparent"/><text id="obl-${id}" x="12" y="14" font-size="12" font-weight="700" fill="#15211d" text-anchor="middle"></text></g>`;
+    s += `<text x="${SC_W - 10}" y="18" font-size="11" fill="#5a6b65" text-anchor="end">Kéo ${name.toLowerCase()} lại gần hoặc ra xa</text>`;
+  } else if (p.type === "flame") {
+    s += `<rect width="${SC_W}" height="${SC_H}" rx="10" fill="#2a2320"/><rect y="104" width="${SC_W}" height="28" fill="#4a3a2e"/>`;
+    s += `<rect x="10" y="66" width="34" height="38" rx="3" fill="#17191b"/><circle cx="44" cy="80" r="7" fill="#050505" stroke="#555"/>`;
+    s += `<g id="fz-${id}"><circle r="60" fill="url(#glow-${id})"/></g><defs><radialGradient id="glow-${id}"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>`;
+    for (let c = 0; c <= 100; c += 25) s += `<text x="${F_X0 + c * F_K}" y="123" font-size="10" fill="#d9c9b8" text-anchor="middle">${c}${c ? "" : " cm"}</text>`;
+    s += `<g id="cd-${id}" data-sdrag="${id}" style="cursor:grab"><rect x="-7" y="70" width="14" height="34" rx="2" fill="#f3ede2"/><line x1="0" y1="70" x2="0" y2="63" stroke="#222" stroke-width="1.5"/><path id="cf-${id}" class="flick" d="M0,40 c9,10 8,19 0,23 c-8,-4 -9,-13 0,-23z" fill="#ff8a1f"/><rect x="-22" y="30" width="44" height="76" fill="transparent"/></g>`;
+    s += `<text x="${SC_W - 10}" y="18" font-size="11" fill="#d9c9b8" text-anchor="end">Kéo cây nến lại gần cảm biến</text>`;
+  } else if (p.type === "light") {
+    s += `<rect id="room-${id}" width="${SC_W}" height="${SC_H}" rx="10" fill="#fff6d6"/><rect y="108" width="${SC_W}" height="24" fill="#b89b78" opacity=".6"/>`;
+    s += `<rect x="24" y="16" width="120" height="84" fill="#9fd3f0" stroke="#7a6a58" stroke-width="4"/><circle cx="110" cy="38" r="10" fill="#ffd23f"/>`;
+    s += `<rect id="cu-${id}" x="24" y="16" width="0" height="84" fill="#6b4f8a"/><g id="ch-${id}" data-sdrag="${id}" style="cursor:ew-resize"><rect x="-6" y="40" width="12" height="36" rx="5" fill="#f3ede2" stroke="#6b4f8a" stroke-width="2"/><rect x="-16" y="12" width="32" height="96" fill="transparent"/></g>`;
+    s += `<g data-stoggle="${id}" style="cursor:pointer"><line x1="270" y1="0" x2="270" y2="20" stroke="#555"/><path d="M252,34 h36 l-8,-14 h-20z" fill="#5a6b65"/><circle id="bulb-${id}" cx="270" cy="38" r="7" fill="#ccc"/><rect x="246" y="0" width="48" height="56" fill="transparent"/></g>`;
+    s += `<text x="270" y="72" font-size="11" fill="#3c4a45" text-anchor="middle" id="lampl-${id}"></text>`;
+    s += `<rect x="190" y="92" width="26" height="16" rx="2" fill="#17191b"/><circle cx="203" cy="94" r="4" fill="#e8b48a"/>`;
+    s += `<text x="${SC_W - 10}" y="126" font-size="11" fill="#3c4a45" text-anchor="end">Kéo rèm, bấm vào đèn trần</text>`;
+  } else return "";
+  return `<svg class="scene" id="sc-${id}" viewBox="0 0 ${SC_W} ${SC_H}" role="img" aria-label="Cảnh thử ${esc(partLabel(p))}">${s}</svg>`;
+}
+function updateScene(p) {
+  const id = p.id; if (!$("sc-" + id)) return;
+  const live = sim.running && powered;
+  if (p.type === "ultra") {
+    const v = p.value, x = U_X0 + v * U_K, out = v > 200;
+    $("ob-" + id).setAttribute("transform", `translate(${x},0)`);
+    $("obl-" + id).textContent = out ? `${v} cm, ngoài tầm` : `${v} cm`;
+    const g = $("sw-" + id); g.style.opacity = live && !out ? 1 : 0;
+    [...g.children].forEach((a, i) => a.setAttribute("transform", `translate(${56 + (x - 60) * (i + 1) / 4},72)`));
+  } else if (p.type === "flame") {
+    const x = F_X0 + (p.fd ?? 40) * F_K;
+    $("cd-" + id).setAttribute("transform", `translate(${x},0)`);
+    $("cf-" + id).style.display = p.lit ? "" : "none";
+    const z = $("fz-" + id); z.setAttribute("transform", `translate(${x},52)`); z.style.display = p.lit ? "" : "none";
+  } else if (p.type === "light") {
+    const c = p.cur ?? 0.9, w = (1 - c) * 120, t = Math.min(1, p.value / 676);
+    $("cu-" + id).setAttribute("width", w.toFixed(1)); $("ch-" + id).setAttribute("transform", `translate(${24 + w},0)`);
+    const mix = (a, b) => Math.round(a + (b - a) * t);
+    $("room-" + id).setAttribute("fill", `rgb(${mix(38, 255)},${mix(42, 246)},${mix(56, 214)})`);
+    $("bulb-" + id).setAttribute("fill", p.lamp ? "#ffe066" : "#ccc"); $("lampl-" + id).textContent = p.lamp ? "Đèn bật" : "Đèn tắt";
+    $("lampl-" + id).setAttribute("fill", t > .45 ? "#3c4a45" : "#e3ebe8");
+  }
+}
+let scDrag = null;
+const scPt = (svgEl, e) => { const m = svgEl.getScreenCTM().inverse(); return { x: e.clientX * m.a + e.clientY * m.c + m.e, y: e.clientX * m.b + e.clientY * m.d + m.f }; };
+function scMove(e) {
+  if (!scDrag) return; const p = scDrag.p, x = scPt(scDrag.svg, e).x;
+  if (p.type === "ultra") p.value = Math.max(2, Math.min(250, Math.round((x - U_X0) / U_K)));
+  if (p.type === "flame") p.fd = Math.max(0, Math.min(100, (x - F_X0) / F_K));
+  if (p.type === "light") p.cur = Math.max(0, Math.min(1, 1 - (x - 24) / 120));
+  sceneValue(p); refreshInputs();
+}
+$("ctrl").addEventListener("pointerdown", e => {
+  const d = e.target.closest("[data-sdrag]"), t = e.target.closest("[data-stoggle]");
+  if (t) { const p = C.parts.find(q => q.id === t.dataset.stoggle); p.lamp = !p.lamp; sceneValue(p); refreshInputs(); save(); return; }
+  if (!d) return;
+  e.preventDefault();
+  scDrag = { p: C.parts.find(q => q.id === d.dataset.sdrag), svg: d.ownerSVGElement };
+  try { d.ownerSVGElement.setPointerCapture(e.pointerId); } catch (_) { }
+  scMove(e);
+});
+$("ctrl").addEventListener("pointermove", scMove);
+const scEnd = () => { if (scDrag) { scDrag = null; save(); } };
+$("ctrl").addEventListener("pointerup", scEnd); $("ctrl").addEventListener("pointercancel", scEnd);
+// Nút thắp/thổi nến cho cảm biến lửa
+$("ctrl").addEventListener("click", e => { const b = e.target.closest("[data-lit]"); if (!b) return; const p = C.parts.find(q => q.id === b.dataset.lit); p.lit = !p.lit; sceneValue(p); refreshInputs(); save(); });
 const SLIDERS = {
   pot: [["value", "vặn núm", 0, 1023, v => `${vn(v / 1023 * 5)} V`]],
   light: [["value", "độ sáng phòng", 0, 676, v => `analogRead ≈ ${v}`]],
@@ -1978,11 +2077,12 @@ function refreshInputs() {
     $("ctrl").dataset.k = want;
     $("ctrl").innerHTML = ins.map(p => p.type === "button"
       ? `<div class="it"><span>${esc(partLabel(p))}</span><button type="button" class="hold" data-hold="${p.id}">Giữ để nhấn</button></div>`
-      : SLIDERS[p.type].map(([f, lab, lo, hi]) => `<div class="it"><label for="sl-${p.id}-${f}">${esc(partLabel(p))}: ${lab}</label><span class="small mono" id="val-${p.id}-${f}"></span><input type="range" id="sl-${p.id}-${f}" min="${lo}" max="${hi}" value="${p[f] ?? lo}" data-slide="${p.id}" data-f="${f}"></div>`).join("")).join("");
+      : sceneHTML(p) + (p.type === "flame" ? `<div class="it"><span>Nến</span><button type="button" data-lit="${p.id}" id="lit-${p.id}"></button></div>` : "") + SLIDERS[p.type].map(([f, lab, lo, hi]) => `<div class="it"><label for="sl-${p.id}-${f}">${esc(partLabel(p))}: ${lab}</label><span class="small mono" id="val-${p.id}-${f}"></span><input type="range" id="sl-${p.id}-${f}" min="${lo}" max="${hi}" value="${p[f] ?? lo}" data-slide="${p.id}" data-f="${f}"></div>`).join("")).join("");
   }
   for (const p of ins) {
     if (p.type === "button") { const b = document.querySelector(`[data-hold="${p.id}"]`); if (b) { b.classList.toggle("down", !!p.pressed); b.textContent = p.pressed ? "Đang nhấn" : "Giữ để nhấn"; } const cap = $("cap-" + p.id); if (cap) cap.setAttribute("fill", p.pressed ? "#00a6ad" : "#cc1133"); continue; }
-    for (const [f, , , , fmt] of SLIDERS[p.type]) { const v = $(`val-${p.id}-${f}`); if (v) v.textContent = fmt(p[f] ?? 0); }
+    for (const [f, , , , fmt] of SLIDERS[p.type]) { const v = $(`val-${p.id}-${f}`); if (v) v.textContent = fmt(p[f] ?? 0); const sl = $(`sl-${p.id}-${f}`); if (sl && document.activeElement !== sl && +sl.value !== p[f]) sl.value = p[f]; }
+    updateScene(p); const lb = $("lit-" + p.id); if (lb) lb.textContent = p.lit ? "Thổi tắt" : "Thắp lửa";
     if (p.type === "pot") { const kn = $("knob-" + p.id); if (kn) kn.setAttribute("transform", `rotate(${-135 + 270 * p.value / 1023} 0 10)`); }
     if (p.type === "flame") { const fl = $("fire-" + p.id); if (fl) fl.setAttribute("opacity", ((p.value || 0) / 100).toFixed(2)); }
   }
@@ -1990,7 +2090,7 @@ function refreshInputs() {
 $("ctrl").addEventListener("pointerdown", e => { const b = e.target.closest("[data-hold]"); if (!b) return; C.parts.find(q => q.id === b.dataset.hold).pressed = true; b.setPointerCapture(e.pointerId); refreshInputs(); });
 const release = e => { const b = e.target.closest("[data-hold]"); if (!b) return; const p = C.parts.find(q => q.id === b.dataset.hold); if (p) { p.pressed = false; refreshInputs(); } };
 $("ctrl").addEventListener("pointerup", release); $("ctrl").addEventListener("pointercancel", release);
-$("ctrl").addEventListener("input", e => { const s = e.target.closest("[data-slide]"); if (!s) return; C.parts.find(q => q.id === s.dataset.slide)[s.dataset.f || "value"] = +s.value; refreshInputs(); save(); });
+$("ctrl").addEventListener("input", e => { const s = e.target.closest("[data-slide]"); if (!s) return; const p = C.parts.find(q => q.id === s.dataset.slide); p[s.dataset.f || "value"] = +s.value; sceneFromValue(p); refreshInputs(); save(); });
 
 /* ---------- Editor va nap ---------- */
 const ta = $("code"), gutter = $("gutter");
