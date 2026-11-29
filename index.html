@@ -324,7 +324,7 @@ const pinName = p => p >= 14 ? "A" + (p - 14) : "D" + p;
 const MOD = 2.4, CONN_Z = -0.95;
 const FOUR = new Set(["ultra", "lcd"]), modPins = t => FOUR.has(t) ? P4 : P3;
 const ROLE_LABEL = { ultra: { S: "Echo", T: "Trig" }, lcd: { S: "SDA", T: "SCL" } }, ROLE_SHORT = { ultra: { S: "E", T: "T" }, lcd: { S: "DA", T: "CL" } };
-const DEF = { light: 400, flame: 0, ultra: 100 };
+const DEF = { light: 140, flame: 0, ultra: 100 };
 const TYPES = {
   led: { name: "LED", out: true }, buzzer: { name: "Còi", out: true }, button: { name: "Nút nhấn", inp: true },
   pot: { name: "Biến trở", inp: true }, light: { name: "Cảm biến ánh sáng", inp: true },
@@ -967,7 +967,7 @@ function inputSource(p) {
     if (!m.powered) return null;
     if (part.type === "button") return part.pressed ? 1023 : 0;
     if (part.type === "flame") return Math.round(676 * (1 - (part.value ?? 0) / 100));
-    if (part.type === "light") return Math.round(Math.min(676, part.value ?? 400));
+    if (part.type === "light") return Math.round(Math.min(676, part.value ?? 140));
     if (part.type === "ultra" || part.type === "dht") return 0;
     return Math.round(part.value ?? 512);
   }
@@ -1464,7 +1464,8 @@ void loop() {
   int lightValue = analogRead(A1);
   Serial.print("Anh sang: ");
   Serial.println(lightValue);
-  if (lightValue < 300) {
+  // MakerEdu: càng TỐI thì số càng LỚN
+  if (lightValue > 300) {
     digitalWrite(9, HIGH);
   } else {
     digitalWrite(9, LOW);
@@ -1655,7 +1656,7 @@ void setup() {
 void loop() {
   int lightValue = analogRead(A1);
   Serial.println(lightValue);
-  if (lightValue > 300) {
+  if (lightValue < 300) {
     digitalWrite(9, HIGH);
   } else {
     digitalWrite(9, LOW);
@@ -1905,13 +1906,13 @@ const PRESETS = {
   b5: { week: 18, title: "LED disco", text: "Cắm LED đỏ vào D9, LED xanh vào D10. Nạp chương trình LED disco.", code: "disco", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 140), P("L2", "led", CX + 380, CY + 130, { color: "green" })], wires: [] }), goals: [need("L1", 9, "LED đỏ"), need("L2", 10, "LED xanh"), safe, ran] },
   b6: { week: 19, title: "Nút nhấn bật đèn", text: "Cắm nút nhấn vào D12, LED vào D9. Nạp code rồi giữ nút để bật đèn.", code: "nut", build: () => ({ parts: [P("B1", "button", CX - 390, CY + 60), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("B1", 12, "Nút nhấn"), need("L1", 9, "LED"), safe, ran, when("Giữ nút thì đèn sáng", () => val("B1").pressed && lit(9))] },
   b7: { week: 19, title: "Biến trở chỉnh độ sáng", text: "Cắm biến trở vào A2, LED vào D9. Nạp code, kéo thanh trượt và xem Serial Monitor.", code: "bientro", build: () => ({ parts: [P("R1", "pot", CX - 390, CY + 60), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("R1", 16, "Biến trở"), need("L1", 9, "LED"), safe, ran] },
-  b8: { week: 19, title: "Đèn tự bật khi tối", text: "Cắm cảm biến ánh sáng vào A1, LED vào D9. Kéo thanh độ sáng xuống thấp để thử.", code: "anhsang", build: () => ({ parts: [P("S1", "light", CX - 390, CY - 40), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("S1", 15, "Cảm biến"), need("L1", 9, "LED"), safe, ran, when("Phòng tối thì đèn sáng", () => val("S1").value < 300 && lit(9))] },
+  b8: { week: 19, title: "Đèn tự bật khi tối", text: "Cắm cảm biến ánh sáng vào A1, LED vào D9. Kéo rèm đóng lại để thử phòng tối.", code: "anhsang", build: () => ({ parts: [P("S1", "light", CX - 390, CY - 40), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("S1", 15, "Cảm biến"), need("L1", 9, "LED"), safe, ran, when("Phòng tối thì đèn sáng", () => val("S1").value > 300 && lit(9))] },
   b9: { week: 20, title: "Báo cháy", text: "Cắm cảm biến lửa vào A0, LED vào D9, còi vào D11. Nạp code rồi kéo thanh lửa lên để thử.", code: "baochay", build: () => ({ parts: [P("F1", "flame", CX - 390, CY - 100), P("L1", "led", CX + 380, CY - 140), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [] }), goals: [need("F1", 14, "Cảm biến lửa"), need("L1", 9, "LED"), need("Z1", 11, "Còi"), safe, ran, when("Có lửa thì đèn sáng, còi kêu", () => val("F1").value > 60 && lit(9) && lit(11))] },
   b10: { week: 20, title: "Đo khoảng cách", text: "Cắm cảm biến siêu âm vào cổng D12,13. Nạp code, kéo thanh khoảng cách và xem Serial Monitor.", code: "sieuam", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 60)], wires: [] }), goals: [need("U1", 12, "Cảm biến siêu âm"), safe, ran, when("Serial Monitor in đúng khoảng cách", () => [-1, 0, 1].some(k => serialHas(" " + (Math.round(val("U1").value) + k) + " cm")))] },
   b11: { week: 21, title: "Cảnh báo 3 mức", text: "Siêu âm ở D12,13. LED xanh D9, vàng D10, đỏ D11, còi A0. Thử cả 3 mức: xa, gần, rất gần.", code: "canhbao3", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 100), P("L1", "led", CX + 380, CY - 200, { color: "green" }), P("L2", "led", CX + 380, CY, { color: "yellow" }), P("L3", "led", CX + 380, CY + 200), P("Z1", "buzzer", CX - 390, CY - 180)], wires: [] }), goals: [need("U1", 12, "Siêu âm"), need("L1", 9, "LED xanh"), need("L2", 10, "LED vàng"), need("L3", 11, "LED đỏ"), need("Z1", 14, "Còi"), safe, when("Xa trên 50 cm: đèn xanh", () => val("U1").value > 50 && lit(9)), when("Gần 21 đến 50 cm: đèn vàng", () => val("U1").value > 20 && val("U1").value <= 50 && lit(10)), when("Rất gần: đèn đỏ và còi", () => val("U1").value <= 20 && lit(11) && lit(14))] },
   b12: { week: 21, title: "Sửa lỗi 1: đèn sáng mờ", text: "Mạch đã lắp đúng. Nạp code, xem đèn, tìm lỗi trong code rồi sửa.", code: "loi1", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9")] }), goals: [need("L1", 9, "LED đỏ"), safe, when("Đèn nhấp nháy sáng rõ", () => sim.pins[9].mode === 1 && lit(9))] },
   b13: { week: 21, title: "Sửa lỗi 2: đèn không sáng", text: "LED cắm ở D9. Nạp code, tìm lỗi trong code rồi sửa.", code: "loi2", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9")] }), goals: [need("L1", 9, "LED đỏ"), safe, when("Đèn D9 nhấp nháy", () => lit(9))] },
-  b14: { week: 21, title: "Sửa lỗi 3: đèn bật ngược", text: "Đèn phải sáng khi tối. Kéo thanh độ sáng để thử, tìm lỗi rồi sửa.", code: "loi3", build: () => ({ parts: [P("S1", "light", CX - 390, CY - 40), P("L1", "led", CX + 380, CY - 60)], wires: [...cable("S1", "A1"), ...cable("L1", "D9")] }), goals: [need("S1", 15, "Cảm biến"), need("L1", 9, "LED"), when("Phòng tối thì đèn sáng", () => val("S1").value < 300 && lit(9)), when("Phòng sáng thì đèn tắt", () => val("S1").value > 400 && !lit(9))] },
+  b14: { week: 21, title: "Sửa lỗi 3: đèn bật ngược", text: "Đèn phải sáng khi tối. Kéo rèm, bật tắt đèn trần để thử, tìm lỗi rồi sửa.", code: "loi3", build: () => ({ parts: [P("S1", "light", CX - 390, CY - 40), P("L1", "led", CX + 380, CY - 60)], wires: [...cable("S1", "A1"), ...cable("L1", "D9")] }), goals: [need("S1", 15, "Cảm biến"), need("L1", 9, "LED"), when("Phòng tối thì đèn sáng", () => val("S1").value > 300 && lit(9)), when("Phòng sáng thì đèn tắt", () => val("S1").value < 200 && !lit(9))] },
   b15: { week: 21, title: "Sửa code mẫu FeelTech", text: "Code mẫu của mùa trước có 3 lỗi. Đọc dòng ghi chú yêu cầu, thử nhiều khoảng cách rồi sửa.", code: "loi_feeltech", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 60), P("V1", "vibe", CX + 380, CY - 100), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [...cable("U1", "D12", 4), ...cable("V1", "D9"), ...cable("Z1", "D11")] }), goals: [need("U1", 12, "Siêu âm"), need("V1", 9, "Động cơ rung"), need("Z1", 11, "Còi"), when("Vật ở 30 cm: rung và còi kêu", () => Math.abs(val("U1").value - 30) <= 3 && lit(9) && lit(11)), when("Vật ở 70 cm: tắt hết", () => Math.abs(val("U1").value - 70) <= 3 && !lit(9) && !lit(11))] },
   p1: { week: 22, title: "TechSense Park", text: "Thiết bị hỗ trợ đỗ xe. Siêu âm D12,13; LED xanh D9, vàng D10, đỏ D11; còi A0.", code: "park", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 100), P("L1", "led", CX + 380, CY - 200, { color: "green" }), P("L2", "led", CX + 380, CY, { color: "yellow" }), P("L3", "led", CX + 380, CY + 200), P("Z1", "buzzer", CX - 390, CY - 180)], wires: [] }), goals: [need("U1", 12, "Siêu âm"), need("L1", 9, "LED xanh"), need("L2", 10, "LED vàng"), need("L3", 11, "LED đỏ"), need("Z1", 14, "Còi"), safe, ran, when("Xe sát vật cản: đèn đỏ sáng", () => val("U1").value <= 25 && lit(11))] },
   p2: { week: 22, title: "TechSense Guard", text: "Cảnh báo khi có người đến gần khu vực nguy hiểm. Siêu âm D12,13; LED D9; còi D11.", code: "guard", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 60), P("L1", "led", CX + 380, CY - 100), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [] }), goals: [need("U1", 12, "Siêu âm"), need("L1", 9, "LED"), need("Z1", 11, "Còi"), safe, ran, when("Có người dưới 50 cm: còi kêu", () => val("U1").value < 50 && lit(11))] },
@@ -1983,11 +1984,11 @@ const F_X0 = 62, F_K = (SC_W - 30 - F_X0) / 100;  // lửa: 0..100 cm
 const scObj = () => ({ p1: ["wall", "Tường"], p2: ["kid", "Em bé"], p3: ["pole", "Cột điện"], b15: ["kid", "Người"] }[presetKey] || ["box", "Vật cản"]);
 function sceneFromValue(p) {
   if (p.type === "flame") { if (p.value > 0) p.fd = 100 - p.value; p.lit = p.value > 0; }
-  if (p.type === "light") { p.lamp = false; p.cur = Math.max(0, Math.min(1, (p.value - 60) / 380)); }
+  if (p.type === "light") { p.lamp = false; p.cur = Math.max(0, Math.min(1, (620 - p.value - 60) / 380)); }
 }
 function sceneValue(p) {
   if (p.type === "flame") { p.fd = Math.max(0, Math.min(100, Math.round(p.fd ?? 40))); p.value = p.lit ? 100 - p.fd : 0; }
-  if (p.type === "light") p.value = Math.round(Math.min(676, 60 + (p.cur ?? 0.9) * 380 + (p.lamp ? 230 : 0)));
+  if (p.type === "light") p.value = Math.round(Math.max(0, 620 - (60 + (p.cur ?? 1) * 380 + (p.lamp ? 230 : 0))));  // MakerEdu: càng sáng số càng nhỏ
 }
 function sceneHTML(p) {
   const id = p.id; let s = "";
@@ -2038,7 +2039,7 @@ function updateScene(p) {
     $("cf-" + id).style.display = p.lit ? "" : "none";
     const z = $("fz-" + id); z.setAttribute("transform", `translate(${x},52)`); z.style.display = p.lit ? "" : "none";
   } else if (p.type === "light") {
-    const c = p.cur ?? 0.9, w = (1 - c) * 120, t = Math.min(1, p.value / 676);
+    const c = p.cur ?? 1, w = (1 - c) * 120, t = Math.max(0, Math.min(1, 1 - p.value / 600));
     $("cu-" + id).setAttribute("width", w.toFixed(1)); $("ch-" + id).setAttribute("transform", `translate(${24 + w},0)`);
     const mix = (a, b) => Math.round(a + (b - a) * t);
     $("room-" + id).setAttribute("fill", `rgb(${mix(38, 255)},${mix(42, 246)},${mix(56, 214)})`);
@@ -2071,7 +2072,7 @@ $("ctrl").addEventListener("pointerup", scEnd); $("ctrl").addEventListener("poin
 $("ctrl").addEventListener("click", e => { const b = e.target.closest("[data-lit]"); if (!b) return; const p = C.parts.find(q => q.id === b.dataset.lit); p.lit = !p.lit; sceneValue(p); refreshInputs(); save(); });
 const SLIDERS = {
   pot: [["value", "vặn núm", 0, 1023, v => `${vn(v / 1023 * 5)} V`]],
-  light: [["value", "độ sáng phòng", 0, 676, v => `analogRead ≈ ${v}`]],
+  light: [["value", "giá trị đọc (càng sáng càng nhỏ)", 0, 676, v => `analogRead ≈ ${v}${v > 300 ? ", tối" : v < 100 ? ", rất sáng" : ""}`]],
   flame: [["value", "cường độ lửa", 0, 100, v => v ? `${v}%, analogRead ≈ ${Math.round(676 * (1 - v / 100))}` : "không có lửa, ≈ 676"]],
   ultra: [["value", "khoảng cách tới vật cản", 2, 250, v => v > 200 ? `${v} cm, ngoài tầm đo` : `${v} cm`]],
   dht: [["temp", "nhiệt độ", 0, 50, v => `${v} °C`], ["hum", "độ ẩm", 20, 95, v => `${v} %`]],
@@ -2465,9 +2466,9 @@ const ST = [
     code: "pinMode(12, INPUT);\nint nut = digitalRead(12);\nif (nut == HIGH) { ... }", tips: ["Muốn đếm số lần nhấn: so trạng thái lần này với lần trước, không đếm mỗi vòng loop."], see: ["digitalRead", "if"], try: "b6" },
   { id: "pot", cat: "part", type: "pot", name: "Biến trở", tag: "đầu vào analog", what: "Núm vặn. Vặn hết bên này đọc ra 0, hết bên kia đọc ra 1023.", pin: "Cổng A0 đến A3.",
     code: "int v = analogRead(A2);          // 0..1023\nint sang = map(v, 0, 1023, 0, 255);\nanalogWrite(9, sang);", see: ["analogRead", "map"], try: "b7" },
-  { id: "light", cat: "part", type: "light", name: "Cảm biến ánh sáng", tag: "MKE-S02, quang trở LDR", what: "Đo độ sáng của phòng. Càng sáng, giá trị đọc được càng lớn.", pin: "Cổng A0 đến A3.",
-    rows: [["Phòng tối", "khoảng 0 đến 200"], ["Phòng sáng đèn", "khoảng 300 đến 500"], ["Chiếu đèn pin", "gần 676"]],
-    code: "int lightValue = analogRead(A1);\nif (lightValue < 300) digitalWrite(9, HIGH);", tips: ["Cảm biến chạy ở 3.3V nên giá trị lớn nhất khoảng 676, không lên tới 1023.", "Ngưỡng 300 chỉ là ví dụ. Đo phòng học thật bằng Serial Monitor rồi mới chọn ngưỡng."], see: ["analogRead", "threshold"], try: "b8" },
+  { id: "light", cat: "part", type: "light", name: "Cảm biến ánh sáng", tag: "MKE-S02, quang trở LDR", what: "Đo độ sáng của phòng. Chú ý: với cảm biến MakerEdu, càng SÁNG thì số đọc được càng NHỎ, càng TỐI thì số càng LỚN.", pin: "Cổng A0 đến A3.",
+    rows: [["Chiếu đèn pin", "khoảng 0 đến 50"], ["Phòng học bình thường", "khoảng 70 đến 250"], ["Lấy tay che kín", "khoảng 250 đến 600"]],
+    code: "int lightValue = analogRead(A1);\nif (lightValue > 300) digitalWrite(9, HIGH);  // tối thì bật đèn", tips: ["Bảng số trên là số đo thật của các nhóm lớp 8A6 đến 8A9.", "Cảm biến của hãng khác có thể chạy theo chiều ngược lại (sáng thì số lớn). Luôn đo thử bằng Serial Monitor trước khi viết if.", "Cảm biến chạy ở 3.3V nên giá trị lớn nhất khoảng 676, không lên tới 1023.", "Ngưỡng 300 chỉ là ví dụ. Đo phòng học thật bằng Serial Monitor rồi mới chọn ngưỡng."], see: ["analogRead", "threshold"], try: "b8" },
   { id: "flame", cat: "part", type: "flame", name: "Cảm biến lửa", tag: "MKE-S04, hồng ngoại", what: "Bắt ánh sáng hồng ngoại của ngọn lửa. Lửa càng gần, giá trị đọc được càng NHỎ.", pin: "Cổng A0 đến A3.",
     rows: [["Không có lửa", "khoảng 676"], ["Lửa ở xa", "khoảng 300 đến 500"], ["Lửa sát cảm biến", "gần 0"]],
     code: "int flameValue = analogRead(A0);\nif (flameValue < 300) {  // có lửa\n  tone(11, 1000);\n}", tips: ["Hay nhầm chiều: có lửa là số NHỎ, nên dùng dấu <.", "Ánh nắng mặt trời cũng có hồng ngoại, có thể báo nhầm."], see: ["analogRead", "threshold"], try: "b9" },
@@ -2512,7 +2513,7 @@ const ST = [
   { id: "io", cat: "idea", name: "Đầu vào, đầu ra", what: "Đầu vào đưa thông tin VÀO Arduino: nút nhấn, cảm biến. Đầu ra nhận lệnh TỪ Arduino: LED, còi, động cơ, màn hình.", rows: [["Đầu vào", "nút nhấn, biến trở, cảm biến ánh sáng, lửa, siêu âm, DHT11"], ["Đầu ra", "LED, còi, động cơ rung, LCD"]], see: ["pinMode"] },
   { id: "digital-analog", cat: "idea", name: "Digital và analog", what: "Digital chỉ có 2 mức: HIGH hoặc LOW, như công tắc. Analog có nhiều mức: 0 đến 1023, như núm vặn âm lượng.", rows: [["Digital", "digitalRead, digitalWrite"], ["Analog", "analogRead (cổng A), analogWrite (PWM)"]], see: ["analogRead", "pwm"] },
   { id: "pwm", cat: "idea", name: "PWM", what: "Bật tắt chân rất nhanh (khoảng 500 lần mỗi giây). Bật lâu hơn tắt thì đèn trông sáng hơn, động cơ quay mạnh hơn.", see: ["analogWrite"] },
-  { id: "threshold", cat: "idea", name: "Ngưỡng", what: "Con số dùng để quyết định. Ví dụ ánh sáng dưới 300 thì coi là tối. Chọn ngưỡng bằng cách đo thật rồi ghi vào bảng.", tips: ["Đo trong cả hai trường hợp (sáng và tối), chọn số nằm giữa."], see: ["serial-monitor", "if"] },
+  { id: "threshold", cat: "idea", name: "Ngưỡng", what: "Con số dùng để quyết định. Ví dụ cảm biến ánh sáng MakerEdu đọc trên 300 thì coi là tối. Chọn ngưỡng bằng cách đo thật rồi ghi vào bảng.", tips: ["Đo trong cả hai trường hợp (sáng và tối), chọn số nằm giữa."], see: ["serial-monitor", "if"] },
   { id: "serial-monitor", cat: "idea", name: "Serial Monitor", what: "Cửa sổ trong Arduino IDE hiện số liệu Arduino gửi lên. Dùng để xem cảm biến đọc ra bao nhiêu và tìm lỗi.", see: ["Serial"] },
   { id: "sonar", cat: "idea", name: "Đo khoảng cách bằng siêu âm", what: "Sóng âm đi khoảng 0,034 cm mỗi micro giây. Sóng đi tới vật rồi dội về, nên quãng đường gấp đôi khoảng cách. Vì vậy: khoảng cách = thời gian × 0,034 ÷ 2.", rows: [["Vật cách 10 cm", "Echo khoảng 588 micro giây"], ["Vật cách 50 cm", "khoảng 2941 micro giây"], ["Vật cách 100 cm", "khoảng 5882 micro giây"]], see: ["ultra", "pulseIn"] },
   { id: "i2c", cat: "idea", name: "I2C", what: "Cách nói chuyện chỉ cần 2 dây tín hiệu: SDA (dữ liệu) và SCL (nhịp). Nhiều thiết bị dùng chung 2 dây, mỗi thiết bị có một địa chỉ như 0x27.", see: ["lcd"] },
@@ -2573,8 +2574,8 @@ const HINTS = {
          8: { a: "Kéo vật thật sát (dưới 20 cm). Đèn đỏ và còi có cùng bật không?", b: "Nhánh else ở dòng {L} cần bật cả đèn đỏ và còi.", find: /}\s*else\s*{/, st: "tone" } },
   b12: { 2: { a: "Đèn sáng mờ nghĩa là chân 9 chưa được dùng làm đầu ra. Nhìn hàm setup() ở dòng {L}.", b: "setup() đang trống. Chân nào dùng để xuất điện ra thì phải khai báo trong setup().", find: /void setup/, st: "pinMode" } },
   b13: { 2: { a: "LED cắm ở D9. Tìm trong code những con số chỉ chân.", b: "Code đang dùng chân 10 ở dòng {LL}. LED cắm ở chân nào?", find: /\b10\b/, st: "digitalWrite" } },
-  b14: { 2: { a: "Kéo rèm đóng hết rồi xem Serial Monitor: tối thì số lớn hay nhỏ?", b: "Tối thì số NHỎ. Xem dấu so sánh trong điều kiện ở dòng {L}.", find: IFL, st: "light" },
-         3: { a: "Mở rèm, bật đèn trần rồi xem đèn có tắt không.", b: "Sáng thì số LỚN. Điều kiện ở dòng {L} đang bật đèn khi nào?", find: IFL, st: "compare" } },
+  b14: { 2: { a: "Kéo rèm đóng hết rồi xem Serial Monitor: tối thì số lớn hay nhỏ?", b: "Với cảm biến MakerEdu, tối thì số LỚN. Xem dấu so sánh trong điều kiện ở dòng {L}.", find: IFL, st: "light" },
+         3: { a: "Mở rèm, bật đèn trần rồi xem đèn có tắt không.", b: "Sáng thì số NHỎ. Điều kiện ở dòng {L} đang bật đèn khi nào?", find: IFL, st: "compare" } },
   b15: { 3: { a: "Để vật ở 30 cm. Động cơ có rung, còi có kêu không? Xem nhánh if ở dòng {L}.", b: "Còi kêu khi chân ở mức HIGH. Trong nhánh if, lệnh cho còi ở dòng {L2} đang ghi gì?", find: /if \(distance/, find2: /digitalWrite\(buzzerPin, LOW\)/, st: "digitalWrite" },
          4: { a: "Đọc yêu cầu ở dòng 2: vật trong khoảng nào thì báo? So với con số ở dòng {L}.", b: "Yêu cầu là 20 đến 50 cm. Còn nhánh else: ghi chú ở dòng {L2} nói tắt còi, lệnh thật thì sao?", find: /if \(distance/, find2: /Tắt còi/, st: "compare" } },
   p4: { 6: { a: "Màn hình chưa hiện nhiệt độ. Xem setup() đã bật màn hình chưa.", b: "Cần lcd.init() trong setup(), rồi lcd.setCursor và lcd.print(nhietDo) trong loop. Xem dòng {L}.", find: /lcd\.print/, st: "lcd-cmd" } },
