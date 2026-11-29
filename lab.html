@@ -236,6 +236,24 @@ svg.drag-wire .pd { stroke: #ffd84d; stroke-width: 2.5; }
 .lcard p { margin: 0; font-size: 16px; line-height: 1.65; max-width: 68ch; }
 .lcard figure { margin: 0; } .lcard figure img { width: 100%; max-width: 460px; height: auto; border-radius: 12px; display: block; }
 .lcard figcaption { font-size: 13px; color: var(--muted); max-width: 460px; margin-top: 4px; }
+.lcard pre.hl .hk { color: #ff9ecb; } .lcard pre.hl .hf { color: #8fd3ff; } .lcard pre.hl .hv { color: #ffd479; }
+.lcard pre.hl .hn { color: #b8f29c; } .lcard pre.hl .hs { color: #f7c99a; } .lcard pre.hl .hc { color: #8aa39b; font-style: italic; }
+.notebook { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--panel2); padding: 16px 18px; display: grid; gap: 14px; }
+.notebook .ntitle { margin: 0; font-weight: 700; font-size: 17px; }
+.notebook .ndate { margin: -10px 0 0; color: var(--muted); font-size: 13px; }
+.notebook .np { display: grid; gap: 6px; }
+.notebook h3 { margin: 0; font-size: 15px; color: var(--accent); }
+.notebook ul { margin: 0; padding-left: 20px; display: grid; gap: 3px; font-size: 15px; line-height: 1.55; }
+.ntab { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.ntab th, .ntab td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+.ntab th { width: 42%; font-weight: 400; background: var(--panel); }
+.ntab th code { font-size: 13.5px; white-space: pre-wrap; }
+.ntab th code .hk, .ntab th code .hf { color: var(--accent); font-weight: 600; }
+.ncap { margin: 0; font-size: 14px; color: var(--muted); }
+.ncheck { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.ncheck input { width: 20px; height: 20px; }
+.gdl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 640px) { .ntab th { width: 50%; } }
 .lcard pre { background: #10201c; color: #d8efe6; border-radius: 10px; padding: 12px 14px; font: 14px/1.55 var(--font-code); overflow-x: auto; margin: 0; }
 .ldots { display: flex; gap: 6px; } .ldots i { flex: 1; height: 6px; border-radius: 99px; background: var(--line); } .ldots i.on { background: var(--ok); } .ldots i.cur { background: var(--accent); }
 .lq { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
@@ -380,6 +398,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
 <script src="js/common.js"></script>
 <script src="js/sotay-data.js"></script>
 <script src="js/lab-content.js"></script>
+<script src="js/lab-notes.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -2722,7 +2741,7 @@ function onMissionDone() {
   renderLabHead(); fanfare(); confetti(false);
   const fix = QUIET.has(k), more = lab && CUR.i < lab.missions.length - 1, nextIsQuiz = more && isLearn(lab.missions[CUR.i + 1]);
   $("celCard").innerHTML = `<p class="cel-kicker">${lab ? misLabel() : "Dự án"}</p><h2 id="celTitle">Hoàn thành!</h2>${lab ? stars(lab, CUR.i) : ""}<p class="cel-msg">${esc(pick(fix ? PRAISE_FIX : PRAISE))}</p>${lab ? predictCompare() : ""}
-    <div class="cel-btns">${more ? `<button class="primary big" data-cel="next">${nextIsQuiz ? "Làm trắc nghiệm" : "Nhiệm vụ tiếp theo"}</button>` : `<a class="btnlink primary big" href="./">Về trang chủ</a>`}<button data-cel="stay">Ở lại xem mạch</button></div>`;
+    <div class="cel-btns">${more ? `<button class="primary big" data-cel="next">${nextIsQuiz ? "Sang bước " + esc(misTitle(lab.missions[CUR.i + 1])) : "Nhiệm vụ tiếp theo"}</button>` : `<a class="btnlink primary big" href="./">Về trang chủ</a>`}<button data-cel="stay">Ở lại xem mạch</button></div>`;
   $("cel").hidden = false; $("celCard").querySelector("button,a").focus();
 }
 $("cel").addEventListener("click", e => { const b = e.target.closest("[data-cel]"); if (!b) return; if (b.dataset.cel === "next") $("nextMis").click(); $("cel").hidden = true; });
@@ -2738,8 +2757,8 @@ function need3D() {
 
 // Khoi dong
 /* ===== Lý thuyết, trắc nghiệm, chứng chỉ PNG, bài nhóm ===== */
-const misTitle = k => k.startsWith("t:") ? "Lý thuyết" : k.startsWith("q:") ? "Trắc nghiệm" : (PRESETS[k] || {}).title || k;
-const misShort = (k, i, lab) => k.startsWith("t:") ? "LT" : k.startsWith("q:") ? "TN" : String(lab.missions.filter((x, j) => j <= i && !isLearn(x)).length);
+const misTitle = k => k.startsWith("t:") ? "Lý thuyết" : k.startsWith("g:") ? "Ghi bài" : k.startsWith("q:") ? "Trắc nghiệm" : (PRESETS[k] || {}).title || k;
+const misShort = (k, i, lab) => k.startsWith("t:") ? "LT" : k.startsWith("g:") ? "GB" : k.startsWith("q:") ? "TN" : String(lab.missions.filter((x, j) => j <= i && !isLearn(x)).length);
 function misLabel() { const ms = CUR.lab ? CUR.lab.missions.filter(k => !isLearn(k)) : []; return ms.includes(CUR.key) ? `Nhiệm vụ ${ms.indexOf(CUR.key) + 1}/${ms.length}` : ""; }
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function showLearn(on) { $("learn").hidden = !on; document.querySelector(".steps").hidden = on; document.querySelector(".main").hidden = on; if (on) $("learn").scrollTop = 0; }
@@ -2750,6 +2769,7 @@ function openLearn(lab, key) {
   const LC = LAB_CONTENT[lab.id];
   if (!LC) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Lab này chưa có nội dung ${key.startsWith("t:") ? "lý thuyết" : "trắc nghiệm"}.</p></div></div>`; return; }
   if (key.startsWith("t:")) { const pr = getProg(), reached = ((pr.theory || {})[lab.id] || 0); renderTheory(lab, LC, missionDone(key) ? 0 : reached); }
+  else if (key.startsWith("g:")) renderNotes(lab);
   else renderQuiz(lab, LC);
 }
 
@@ -2836,7 +2856,7 @@ function renderTheory(lab, LC, idx) {
   if (c.sim === "blink") h += blinkSim(c.code);
   if (c.sim && typeof c.sim === "object") h += objSim(c.sim);
   h += c.p.map(x => `<p>${esc(x)}</p>`).join("");
-  if (c.code && c.sim !== "blink") h += `<pre>${esc(c.code)}</pre>`;
+  if (c.code && c.sim !== "blink") h += `<pre class="hl">${hlCode(c.code)}</pre>`;
   if (c.note) h += `<p class="lnote">${esc(c.note)}</p>`;
   h += `<div class="lq"><b>Câu hỏi nhanh: ${esc(c.q.text)}</b><div class="opts">${order.map(i => `<button type="button" class="opt" data-o="${i}">${esc(c.q.opts[i])}</button>`).join("")}</div><p class="fb" id="lfb" role="status"></p></div></article>
   <div class="lnav"><button type="button" id="lPrev" ${idx ? "" : "disabled"}>← Thẻ trước</button><button type="button" class="primary big" id="lNext" ${idx < reached ? "" : "disabled"}>${idx === T.length - 1 ? "Hoàn thành lý thuyết" : "Thẻ tiếp theo →"}</button></div></div>`;
@@ -2864,6 +2884,43 @@ function renderTheory(lab, LC, idx) {
   };
 }
 
+
+// ---------- Tô màu code Arduino (C++) ----------
+const HL_KW = new Set("void int long bool float char const unsigned if else for while return true false".split(" "));
+const HL_CONST = new Set("HIGH LOW INPUT OUTPUT INPUT_PULLUP A0 A1 A2 A3 A4 A5".split(" "));
+function hlCode(src) {
+  return String(src).replace(/(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\b(\s*\()?|([^"\/\w]+|\/)/g,
+    (m, cm, st, num, id, call, other) => {
+      if (cm) return `<span class="hc">${esc(cm)}</span>`;
+      if (st) return `<span class="hs">${esc(st)}</span>`;
+      if (num) return `<span class="hn">${num}</span>`;
+      if (id) { const cls = HL_KW.has(id) ? "hk" : HL_CONST.has(id) ? "hv" : call ? "hf" : ""; return (cls ? `<span class="${cls}">${esc(id)}</span>` : esc(id)) + (call ? esc(call) : ""); }
+      return esc(other || m);
+    });
+}
+
+// ---------- Ghi bài vào vở (trước trắc nghiệm) ----------
+function renderNotes(lab) {
+  const N = (typeof LAB_NOTES !== "undefined" && LAB_NOTES[lab.id]), key = "g:" + lab.id, done = missionDone(key);
+  if (!N) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Lab này chưa có phần ghi bài.</p></div></div>`; return; }
+  const part = P => `<section class="np"><h3>${esc(P.h)}</h3>`
+    + (P.rows ? `<table class="ntab"><tbody>${P.rows.map(([a, b]) => `<tr><th scope="row">${/[;=<>!*]|\w\(|^(if|for|while)/.test(a) ? `<code>${hlCode(a)}</code>` : `<b>${esc(a)}</b>`}</th><td>${esc(b)}</td></tr>`).join("")}</tbody></table>` : "")
+    + (P.li ? `<ul>${P.li.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "")
+    + (P.code ? `<pre class="hl">${hlCode(P.code)}</pre>` : "")
+    + (P.cap ? `<p class="ncap">${esc(P.cap)}</p>` : "") + `</section>`;
+  $("learn").innerHTML = `<div class="learn-in"><article class="lcard"><p class="lkick">Ghi bài · khoảng 5 phút</p><h2>Chép vào vở</h2>
+    <p class="llead">Chép phần trong khung vào vở. Chép code đúng từng dấu ; ( ) { } và thụt lề như mẫu.</p>
+    <div class="notebook"><p class="ntitle">${esc(N.title)}</p><p class="ndate">Ngày ${today()}</p>${N.parts.map(part).join("")}</div>
+    <label class="ncheck"><input type="checkbox" id="nOk" ${done ? "checked" : ""}> Con đã chép xong phần ghi bài vào vở.</label>
+    <div class="lnav"><span class="small">Thầy có thể kiểm tra vở ghi.</span><button type="button" class="primary big" id="nNext" ${done ? "" : "disabled"}>Sang trắc nghiệm →</button></div></article></div>`;
+  $("learn").scrollTop = 0;
+  $("nOk").onchange = () => { $("nNext").disabled = !$("nOk").checked; };
+  $("nNext").onclick = () => {
+    if (!missionDone(key)) setProg(p => { p.done[key] = today(); });
+    renderLabHead(); goHash(`${lab.id}-${lab.missions.indexOf(key) + 2}`);
+  };
+}
+
 // ---------- Trắc nghiệm ----------
 function renderQuiz(lab, LC) {
   const key = "q:" + lab.id, Q = LC.quiz, pr = getProg(), prev = (pr.quiz || {})[lab.id];
@@ -2876,7 +2933,7 @@ function renderQuiz(lab, LC) {
 function drawQuiz(lab, LC, practice) {
   const Q = shuffle(LC.quiz.map((q, i) => ({ q, i, order: shuffle(q.opts.map((_, j) => j)) })));
   $("learn").innerHTML = `<div class="learn-in"><article class="lcard"><p class="lkick">Trắc nghiệm · ${Q.length} câu</p><h2>Kiểm tra cuối lab</h2><p>Đúng ít nhất ${LC.pass}/${Q.length} câu để nhận chứng chỉ. Sai thì được làm lại, câu hỏi và đáp án sẽ đổi thứ tự.</p>
-    <form id="qForm">${Q.map((it, n) => `<fieldset class="qitem" data-i="${it.i}"><legend><b>Câu ${n + 1}.</b> ${esc(it.q.text)}</legend>${it.q.code ? `<pre>${esc(it.q.code)}</pre>` : ""}
+    <form id="qForm">${Q.map((it, n) => `<fieldset class="qitem" data-i="${it.i}"><legend><b>Câu ${n + 1}.</b> ${esc(it.q.text)}</legend>${it.q.code ? `<pre class="hl">${hlCode(it.q.code)}</pre>` : ""}
       <div class="opts">${it.order.map(j => `<label class="opt"><input type="radio" name="q${it.i}" value="${j}"> <span>${esc(it.q.opts[j])}</span></label>`).join("")}</div><p class="fb"></p></fieldset>`).join("")}
     <p class="fb" id="qRes" role="status"></p><div class="lnav"><span></span><button type="submit" class="primary big">Nộp bài</button></div></form></article></div>`;
   $("learn").scrollTop = 0;
@@ -2971,7 +3028,7 @@ function openGroup(token, li) {
   const gi = getGrp();
   box.innerHTML = `<div class="gform"><label>Lớp${clsSelect("gCls", gi.cls)}</label><label>Nhóm số<input id="gNo" inputmode="numeric" placeholder="1" value="${esc(gi.no || "")}"></label></div>
     <p class="small" id="gStat">Lắp mạch đúng đề trên web trước. Khi sơ đồ đúng, hệ thống cho mã sơ đồ. Chưa có mã thì chưa lắp mạch thật.</p>
-    <button type="button" id="gHint">Gợi ý code</button>`;
+    <div class="gdl"><button type="button" id="gHint">Gợi ý code</button><a class="btnlink" href="phieu/Phieu_Nhom_Lab${g.lab.replace("lab", "")}.docx" download>Tải phiếu nhóm (.docx)</a></div>`;
   for (const id of ["gCls", "gNo"]) for (const ev of ["input", "change"]) $(id).addEventListener(ev, () => { try { localStorage.setItem(GKEY, JSON.stringify({ cls: $("gCls").value.trim(), no: $("gNo").value.trim() })); } catch (_) { } });
   $("gHint").onclick = () => showHints(0);
 }

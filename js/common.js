@@ -3,11 +3,11 @@
 const LOP_8 = Array.from({ length: 10 }, (_, i) => "8A" + (i + 1));
 // Danh sách lab. Nhiệm vụ = mã bài trong PRESETS của lab.html.
 const LABS = [
-  { id: "lab1", n: 1, title: "Đèn LED", sub: "Lý thuyết, chạy Blink, đổi nhịp nháy, sửa lỗi code, trắc nghiệm", parts: ["led"], missions: ["t:lab1", "b1", "b1m", "b12", "q:lab1"] },
-  { id: "lab2", n: 2, title: "Nút nhấn và biến trở", sub: "Lý thuyết, nút bật đèn, giữ nút thì nháy, đọc biến trở, sửa lỗi, trắc nghiệm", parts: ["button", "pot"], missions: ["t:lab2", "b6", "b6m", "b7r", "loi_nut", "q:lab2"] },
-  { id: "lab3", n: 3, title: "Đèn tự bật khi tối", sub: "Lý thuyết, đo ánh sáng, chọn ngưỡng, sửa lỗi, trắc nghiệm", parts: ["light"], missions: ["t:lab3", "m_as", "b8m", "b14", "q:lab3"] },
-  { id: "lab4", n: 4, title: "Báo cháy", sub: "Lý thuyết, đo cảm biến lửa, báo cháy bằng đèn, sửa lỗi, trắc nghiệm", parts: ["flame", "buzzer"], missions: ["t:lab4", "m_lua", "b9a", "loi_bc", "q:lab4"] },
-  { id: "lab5", n: 5, title: "Cảnh báo khoảng cách", sub: "Lý thuyết, đo khoảng cách, gần thì đèn sáng, sửa code FeelTech, trắc nghiệm", parts: ["ultra"], missions: ["t:lab5", "b10", "b10m", "b15", "q:lab5"] },
+  { id: "lab1", n: 1, title: "Đèn LED", sub: "Lý thuyết, chạy Blink, đổi nhịp nháy, sửa lỗi code, ghi bài, trắc nghiệm", parts: ["led"], missions: ["t:lab1", "b1", "b1m", "b12", "g:lab1", "q:lab1"] },
+  { id: "lab2", n: 2, title: "Nút nhấn và biến trở", sub: "Lý thuyết, nút bật đèn, giữ nút thì nháy, đọc biến trở, sửa lỗi, ghi bài, trắc nghiệm", parts: ["button", "pot"], missions: ["t:lab2", "b6", "b6m", "b7r", "loi_nut", "g:lab2", "q:lab2"] },
+  { id: "lab3", n: 3, title: "Đèn tự bật khi tối", sub: "Lý thuyết, đo ánh sáng, chọn ngưỡng, sửa lỗi, ghi bài, trắc nghiệm", parts: ["light"], missions: ["t:lab3", "m_as", "b8m", "b14", "g:lab3", "q:lab3"] },
+  { id: "lab4", n: 4, title: "Báo cháy", sub: "Lý thuyết, đo cảm biến lửa, báo cháy bằng đèn, sửa lỗi, ghi bài, trắc nghiệm", parts: ["flame", "buzzer"], missions: ["t:lab4", "m_lua", "b9a", "loi_bc", "g:lab4", "q:lab4"] },
+  { id: "lab5", n: 5, title: "Cảnh báo khoảng cách", sub: "Lý thuyết, đo khoảng cách, gần thì đèn sáng, sửa code FeelTech, ghi bài, trắc nghiệm", parts: ["ultra"], missions: ["t:lab5", "b10", "b10m", "b15", "g:lab5", "q:lab5"] },
 ];
 const PROJECTS = [
   { id: "p1", title: "TechSense Park", sub: "Hỗ trợ lùi xe: siêu âm, 3 đèn, còi" },
@@ -21,8 +21,8 @@ const PKEY = "mel-progress-v1";
 function getProg() { try { return JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch (_) { return {}; } }
 function setProg(fn) { const p = getProg(); p.done = p.done || {}; p.labs = p.labs || {}; fn(p); try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (_) { } return p; }
 function missionDone(key) { return !!(getProg().done || {})[key]; }
-// Bước đặc biệt: "t:labN" lý thuyết, "q:labN" trắc nghiệm
-const isLearn = k => /^[tq]:/.test(k);
+// Bước đặc biệt: "t:labN" lý thuyết, "g:labN" ghi bài, "q:labN" trắc nghiệm
+const isLearn = k => /^[tgq]:/.test(k);
 function labOf(key) { return LABS.find(l => l.missions.includes(key)); }
 function missionUnlocked(lab, i) { return i === 0 || missionDone(lab.missions[i - 1]); }
 function labState(lab) { const n = lab.missions.filter(missionDone).length; return { n, total: lab.missions.length, done: n === lab.missions.length }; }
