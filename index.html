@@ -1,0 +1,1748 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8">
+<title>Bàn thí nghiệm MakerEdu 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: ba buoc Lap mach > Viet code > Chay thu. Ban lap (tham cat xanh) luon hien ben trai; bang ben phai chi hien viec cua buoc dang lam. */
+:root {
+  --bg: #edf1ef; --panel: #ffffff; --panel2: #f3f6f5; --line: #d4ddd9; --fg: #15211d; --muted: #5a6b65;
+  --accent: #00808a; --accent-ink: #ffffff; --accent-soft: #dcefef;
+  --ok: #1d8450; --warn: #a86a0c; --err: #c23a2e; --ok-soft: #e1f3e8; --warn-soft: #fbf0dc; --err-soft: #fbe4e1;
+  --mat: #2f6552; --mat-line: rgba(255,255,255,.07); --mat-line2: rgba(255,255,255,.14);
+  --code-bg: #f7f9f8; --code-cur: #fff2c4;
+  --font-ui: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-code: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1513; --panel: #151e1b; --panel2: #1b2623; --line: #283531; --fg: #e3ebe8; --muted: #8fa29b;
+  --accent: #2fb5bd; --accent-ink: #04201f; --accent-soft: #143033;
+  --ok: #4cc98a; --warn: #e6a83a; --err: #ff7466; --ok-soft: #12291d; --warn-soft: #2b2212; --err-soft: #2e1714;
+  --mat: #1d3d31; --code-bg: #101816; --code-cur: #3a3413; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1513; --panel: #151e1b; --panel2: #1b2623; --line: #283531; --fg: #e3ebe8; --muted: #8fa29b;
+  --accent: #2fb5bd; --accent-ink: #04201f; --accent-soft: #143033;
+  --ok: #4cc98a; --warn: #e6a83a; --err: #ff7466; --ok-soft: #12291d; --warn-soft: #2b2212; --err-soft: #2e1714;
+  --mat: #1d3d31; --code-bg: #101816; --code-cur: #3a3413; color-scheme: dark; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 1.45; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+code, .mono { font-family: var(--font-code); font-size: .9em; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 14px; font-weight: 600; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.big { padding: 11px 18px; font-size: 16px; }
+select { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 10px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px;
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.top h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+.top .sp { flex: 1; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.steps button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; border-radius: 12px; background: var(--panel); }
+.steps .n { flex: 0 0 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--panel2); border: 1px solid var(--line); font-weight: 800; }
+.steps .t { display: grid; min-width: 0; }
+.steps .t b { font-size: 15px; }
+.steps .t span { font-size: 12.5px; color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.steps button[aria-current="step"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.steps button[aria-current="step"] .n { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.steps button.done .n { background: var(--ok); color: #fff; border-color: var(--ok); }
+
+.main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 410px); gap: 12px; min-height: 0; }
+.bench { position: relative; border-radius: 14px; overflow: hidden; min-height: 320px;
+  background-color: var(--mat);
+  background-image: linear-gradient(var(--mat-line2) 1px, transparent 1px), linear-gradient(90deg, var(--mat-line2) 1px, transparent 1px),
+    linear-gradient(var(--mat-line) 1px, transparent 1px), linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
+#svg2d, #c3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#c3d { background: #0b1210; }
+.ov { position: absolute; display: flex; gap: 6px; align-items: center; }
+.ov.tl { left: 10px; top: 10px; } .ov.tr { right: 10px; top: 10px; } .ov.br { right: 10px; bottom: 10px; } .ov.bl { left: 10px; bottom: 10px; right: 150px; }
+.ov button { background: rgba(10,22,18,.78); color: #eaf2ef; border-color: rgba(255,255,255,.18); padding: 6px 11px; }
+.seg { display: inline-flex; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,.18); }
+.seg button { border: 0; border-radius: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.chip { font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(10,22,18,.78); color: #cfdcd7; border: 1px solid rgba(255,255,255,.16); }
+.chip.on { background: #1d8450; color: #fff; border-color: #1d8450; }
+.chip.bad { background: #c23a2e; color: #fff; border-color: #c23a2e; }
+.hint { color: #e9f1ee; font-size: 13.5px; background: rgba(10,22,18,.7); padding: 6px 10px; border-radius: 8px; pointer-events: none; }
+.toast { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); max-width: min(92%, 560px); background: #fff3d6; color: #3b2a00; border: 1px solid #e2c27a; font-weight: 600; padding: 9px 14px; border-radius: 10px; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.toast.bad { background: #ffe3df; color: #5a130b; border-color: #e7968c; }
+
+aside.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.pane { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 16px; flex: 1; }
+.pane h2 { margin: 0; font-size: 17px; font-weight: 800; text-wrap: balance; }
+.pane h3 { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.task { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; }
+.task p { margin: 0; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.list li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+.mark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; border: 2px solid var(--line); color: transparent; }
+.mark.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.mark.err { background: var(--err); border-color: var(--err); color: #fff; }
+.mark.warn { background: var(--warn); border-color: var(--warn); color: #fff; }
+.issue { border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+.issue.err { background: var(--err-soft); }
+.issue.warn { background: var(--warn-soft); }
+.issue.ok { background: var(--ok-soft); }
+.issue b { display: block; font-size: 13px; }
+.issue.err b { color: var(--err); } .issue.warn b { color: var(--warn); } .issue.ok b { color: var(--ok); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.tile { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border-radius: 12px; background: var(--panel2); touch-action: none; cursor: grab; font-size: 13.5px; }
+.tile svg { width: 40px; height: 40px; }
+.foot { margin-top: auto; display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.small { font-size: 13px; color: var(--muted); }
+.small a { color: var(--accent); }
+.form { display: grid; gap: 10px; }
+.form label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+.form input[type=text], .form input[type=url] { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 11px; }
+.form input[type=file] { font-size: 13px; }
+.howto { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+
+.editor { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr); border: 1px solid var(--line); border-radius: 12px; background: var(--code-bg); overflow: hidden; min-height: 260px; flex: 1 1 300px; }
+.gutter { font: 13.5px/21px var(--font-code); color: var(--muted); opacity: .7; text-align: right; padding: 10px 7px 10px 0; overflow: hidden; user-select: none; border-right: 1px solid var(--line); }
+.gutter div.err { color: var(--err); font-weight: 700; opacity: 1; }
+textarea#code { width: 100%; height: 100%; resize: none; border: 0; background: transparent; color: var(--fg); font: 13.5px/21px var(--font-code); padding: 10px 12px; white-space: pre; overflow: auto; tab-size: 2; }
+textarea#code:focus-visible { outline: none; }
+.errbox { border-radius: 12px; background: var(--err-soft); padding: 12px 14px; display: grid; gap: 6px; }
+.errbox .big { font-weight: 700; color: var(--err); }
+.errbox details { font-size: 12.5px; color: var(--muted); }
+.errbox pre { margin: 6px 0 0; white-space: pre-wrap; font: 12px/1.5 var(--font-code); }
+.okbox { border-radius: 12px; background: var(--ok-soft); color: var(--ok); padding: 10px 14px; font-weight: 700; }
+
+.runbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.codeview { font: 13px/20px var(--font-code); background: var(--code-bg); border: 1px solid var(--line); border-radius: 12px; padding: 6px 0; max-height: 230px; overflow: auto; }
+.codeview div { display: grid; grid-template-columns: 32px 1fr; white-space: pre; padding-right: 10px; }
+.codeview div span:first-child { color: var(--muted); text-align: right; padding-right: 8px; opacity: .7; }
+.codeview div.cur { background: var(--code-cur); }
+.codeview div.cur span:first-child { color: var(--fg); opacity: 1; font-weight: 700; }
+.vars { display: flex; flex-wrap: wrap; gap: 6px; }
+.vars span { font: 13px var(--font-code); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+.vars b { color: var(--accent); font-weight: 600; }
+.ctrl { display: grid; gap: 12px; }
+.ctrl .it { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.ctrl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 28px; }
+.hold { user-select: none; touch-action: none; }
+.hold.down { background: var(--accent); color: var(--accent-ink); }
+.serial { font: 13px/1.5 var(--font-code); background: #0b1210; color: #d9f2e6; border-radius: 10px; padding: 8px 10px; height: 130px; overflow: auto; white-space: pre-wrap; }
+#scope { width: 100%; height: 92px; display: block; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; }
+.rowsb { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+
+/* SVG */
+.pin { cursor: crosshair; }
+.pin:hover .pd { stroke: #fff; stroke-width: 3; }
+.part-body { cursor: grab; }
+.wire { cursor: pointer; }
+svg.drag-cable rect.conn { stroke: #ffd84d; stroke-width: 4; }
+svg.drag-wire .pd { stroke: #ffd84d; stroke-width: 2.5; }
+
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-rows: auto; }
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .bench { height: 58vh; }
+  .steps .t span { display: none; }
+  aside.panel { overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>Bàn thí nghiệm MakerEdu</h1>
+    <span class="sp"></span>
+    <label class="small" for="preset">Bài tập</label>
+    <select id="preset"></select>
+  </header>
+
+  <nav class="steps" aria-label="Các bước">
+    <button id="s1" data-step="1"><span class="n">1</span><span class="t"><b>Lắp mạch</b><span>Cắm module vào shield</span></span></button>
+    <button id="s2" data-step="2"><span class="n">2</span><span class="t"><b>Viết code</b><span>Sửa và nạp chương trình</span></span></button>
+    <button id="s3" data-step="3"><span class="n">3</span><span class="t"><b>Chạy thử</b><span>Xem mạch hoạt động</span></span></button>
+    <button id="s4" data-step="4"><span class="n">4</span><span class="t"><b>Nộp bài</b><span>Tải phiếu Word</span></span></button>
+  </nav>
+
+  <div class="main">
+    <section class="bench" id="bench">
+      <svg id="svg2d" tabindex="0" aria-label="Bàn lắp mạch"></svg>
+      <canvas id="c3d" hidden aria-label="Mạch ở dạng 3D"></canvas>
+      <div class="ov tl" id="hud"></div>
+      <div class="ov tr">
+        <button id="delBtn" hidden>Xoá</button>
+        <div class="seg" role="group" aria-label="Kiểu xem"><button id="v2d" aria-pressed="true">2D</button><button id="v3d" aria-pressed="false">3D</button></div>
+      </div>
+      <div class="ov bl"><span class="hint" id="hint"></span></div>
+      <div class="ov br" id="zoomBox"><button id="zout" aria-label="Thu nhỏ">−</button><button id="zin" aria-label="Phóng to">+</button><button id="zfit">Vừa khung</button></div>
+      <div class="toast" id="toast" hidden role="status"></div>
+    </section>
+
+    <aside class="panel">
+      <!-- BUOC 1 -->
+      <div class="pane" id="p1">
+        <div class="task"><h2 id="taskTitle"></h2><p id="taskText"></p></div>
+        <div><h3>Mục tiêu</h3><ul class="list" id="goals"></ul></div>
+        <div id="issuesBox"><h3>Cần sửa</h3><div class="list" id="issues"></div></div>
+        <div><h3>Linh kiện</h3><div class="tiles" id="tiles"></div><p class="small" style="margin:6px 0 0">Kéo vào bàn. Bấm vào dây hoặc module để chọn, rồi bấm Xoá.</p></div>
+        <div class="foot"><button id="usbBtn">Cắm cáp USB</button><button class="primary big" data-go="2">Tiếp: viết code</button></div>
+      </div>
+      <!-- BUOC 2 -->
+      <div class="pane" id="p2" hidden>
+        <div class="rowsb"><h2>Chương trình</h2><select id="sample" aria-label="Mở chương trình mẫu"></select></div>
+        <div class="editor"><div class="gutter" id="gutter"></div><textarea id="code" spellcheck="false" aria-label="Chương trình Arduino"></textarea></div>
+        <div id="compileMsg"></div>
+        <div class="foot"><button data-go="1">Quay lại mạch</button><button class="primary big" id="upload">Nạp chương trình</button></div>
+      </div>
+      <!-- BUOC 3 -->
+      <div class="pane" id="p3" hidden>
+        <div class="runbar">
+          <button id="reset">Chạy lại</button>
+          <button id="power">Rút cáp USB</button>
+          <select id="speed" aria-label="Tốc độ">
+            <option value="1">Tốc độ thật</option><option value="0.2">Chậm (×0,2)</option><option value="0">Từng dòng</option>
+          </select>
+          <button class="primary" id="stepBtn" hidden>Chạy dòng tiếp</button>
+        </div>
+        <div id="runMsg"></div>
+        <div id="ctrlBox" hidden><h3>Điều khiển linh kiện</h3><div class="ctrl" id="ctrl"></div></div>
+        <div><div class="rowsb"><h3 id="cvTitle">Dòng vừa chạy</h3><span class="small mono" id="clock"></span></div><div class="codeview" id="codeview"></div></div>
+        <div id="varsBox" hidden><h3>Giá trị các biến</h3><div class="vars" id="vars"></div></div>
+        <div><h3>Mức điện ở chân ra (5 giây gần nhất)</h3><canvas id="scope" aria-label="Biểu đồ HIGH LOW theo thời gian"></canvas></div>
+        <div id="serBox" hidden><h3>Serial Monitor (9600 baud)</h3><div class="serial" id="ser"></div></div>
+        <div class="foot"><button data-go="2">Sửa code</button><button class="primary" data-go="4">Tiếp: nộp bài</button></div>
+      </div>
+      <!-- BUOC 4 -->
+      <div class="pane" id="p4" hidden>
+        <h2>Nộp bài</h2>
+        <ol class="howto">
+          <li>Lắp mạch thật giống mạch trên bàn.</li>
+          <li>Nạp code bằng Arduino IDE, chạy thử.</li>
+          <li>Quay video 10 đến 30 giây, đưa lên Google Drive hoặc YouTube, lấy link.</li>
+          <li>Chụp ảnh mạch thật, điền phiếu, bấm Tải phiếu Word.</li>
+        </ol>
+        <div id="submitCheck"></div>
+        <div class="form">
+          <label>Họ và tên<input type="text" id="fName" autocomplete="name"></label>
+          <label>Lớp<input type="text" id="fClass" placeholder="Ví dụ: 8A1"></label>
+          <label>Link video sản phẩm<input type="url" id="fVideo" placeholder="https://"></label>
+          <label>Ảnh chụp mạch thật<input type="file" id="fPhoto" accept="image/*"></label>
+        </div>
+        <p class="small" style="margin:0">Chưa có link hoặc ảnh vẫn tải được. Mở file Word để thêm sau.</p>
+        <div class="foot"><button data-go="3">Quay lại</button><button class="primary big" id="exportBtn">Tải phiếu Word</button></div>
+        <p class="small" id="exportMsg" style="margin:0"></p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const vn = (x, d = 1) => x.toFixed(d).replace(".", ",");
+
+/* =====================================================================
+   1. PHAN CUNG. Toa do 3D: don vi 10 mm, goc o tam shield. 2D = 60 px / don vi.
+   ===================================================================== */
+const K2 = 60, CX = 600, CY = 450, BW = 5.33, BL = 6.86, PIN_DX = 0.22;
+const ROLE_COLOR = { G: "#1c1c1c", V: "#e5362f", S: "#f2c230" };
+const PORTS = [
+  { id: "I2C_L", label: "I2C", x: -1.25, z: -1.75, deco: 4 }, { id: "A0", label: "A0", x: -1.25, z: -0.85, pin: 14 },
+  { id: "A1", label: "A1", x: -1.25, z: 0.05, pin: 15 }, { id: "A2", label: "A2", x: -1.25, z: 0.95, pin: 16 },
+  { id: "A3", label: "A3", x: -1.25, z: 1.85, pin: 17 }, { id: "PWR", label: "POWER+", x: -1.25, z: 2.75, power: true },
+  { id: "I2C_R", label: "I2C", x: 1.25, z: -1.75, deco: 4 }, { id: "D9", label: "D9", x: 1.25, z: -0.85, pin: 9 },
+  { id: "D10", label: "D10", x: 1.25, z: 0.05, pin: 10 }, { id: "D11", label: "D11", x: 1.25, z: 0.95, pin: 11 },
+  { id: "D12", label: "D12,13", x: 1.25, z: 1.85, pin: 12 }, { id: "UART", label: "UART", x: 1.25, z: 2.75, deco: 4 },
+];
+const PORT = Object.fromEntries(PORTS.map(p => [p.id, p]));
+function portPins(p) { if (p.power) return [["G", -PIN_DX / 2], ["V", PIN_DX / 2]]; if (p.deco) return []; return [["G", -PIN_DX], ["V", 0], ["S", PIN_DX]]; }
+const pinName = p => p >= 14 ? "A" + (p - 14) : "D" + p;
+const MOD = 2.4, CONN_Z = -0.95, MOD_PINS = [["G", -PIN_DX], ["V", 0], ["S", PIN_DX]];
+const TYPES = {
+  led: { name: "LED", out: true }, buzzer: { name: "Còi", out: true }, button: { name: "Nút nhấn", inp: true },
+  pot: { name: "Biến trở", inp: true }, light: { name: "Cảm biến ánh sáng", inp: true },
+};
+const LED_COLORS = { red: ["#ff3b30", 0xff3b30, "đỏ"], yellow: ["#ffd23f", 0xffc61a, "vàng"], green: ["#34d058", 0x34d058, "xanh"], blue: ["#3b8bff", 0x3b8bff, "xanh dương"] };
+const TRAY = [{ type: "led", color: "red" }, { type: "led", color: "yellow" }, { type: "led", color: "green" }, { type: "buzzer" }, { type: "button" }, { type: "pot" }, { type: "light" }];
+const partLabel = p => p.type === "led" ? "LED " + LED_COLORS[p.color][2] : TYPES[p.type].name;
+
+/* =====================================================================
+   2. MACH. Node: "port:D9:S" hoac "<partId>:V"
+   ===================================================================== */
+let C = { parts: [], wires: [] }, seq = 1;
+const uid = p => p + (seq++).toString(36) + Math.random().toString(36).slice(2, 5);
+function nodePos3(node) {
+  const [a, b, c] = node.split(":");
+  if (a === "port") { const p = PORT[b], off = portPins(p).find(r => r[0] === c)[1]; return { x: p.x + off, y: 1.63, z: p.z }; }
+  const part = C.parts.find(q => q.id === a); if (!part) return null;
+  return { x: (part.x - CX) / K2 + MOD_PINS.find(r => r[0] === b)[1], y: 0.03, z: (part.y - CY) / K2 + CONN_Z };
+}
+function nodePos2(node) {
+  const [a, b, c] = node.split(":");
+  if (a === "port") { const p = PORT[b], off = portPins(p).find(r => r[0] === c)[1]; return { x: CX + (p.x + off) * K2, y: CY + p.z * K2 }; }
+  const part = C.parts.find(q => q.id === a); if (!part) return null;
+  return { x: part.x + MOD_PINS.find(r => r[0] === b)[1] * K2, y: part.y + CONN_Z * K2 };
+}
+
+/* ---------- Kiem tra mach: gom chan thanh luoi dien ---------- */
+let ANA = null;
+function analyze() {
+  const parent = {};
+  const add = x => { if (parent[x] === undefined) parent[x] = x; };
+  const find = x => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+  const union = (a, b) => { add(a); add(b); const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
+  add("#GND"); add("#5V");
+  for (const p of PORTS) for (const [r] of portPins(p)) { const n = `port:${p.id}:${r}`; add(n); union(n, r === "G" ? "#GND" : r === "V" ? "#5V" : "#P" + p.pin); }
+  for (const part of C.parts) for (const [r] of MOD_PINS) add(`${part.id}:${r}`);
+  for (const w of C.wires) union(w.a, w.b);
+  const nets = {};
+  for (const n in parent) { const r = find(n); (nets[r] = nets[r] || { nodes: [], v5: false, gnd: false, pins: [], wires: [] }).nodes.push(n); }
+  for (const r in nets) for (const n of nets[r].nodes) { if (n === "#5V") nets[r].v5 = true; if (n === "#GND") nets[r].gnd = true; if (n.startsWith("#P")) nets[r].pins.push(+n.slice(2)); }
+  for (const w of C.wires) nets[find(w.a)].wires.push(w.id);
+  const netOf = n => nets[find(n)];
+  const issues = [], mods = {}, badWires = new Set(), flag = net => net.wires.forEach(id => badWires.add(id));
+  let short = false;
+  for (const r in nets) {
+    const net = nets[r];
+    if (net.v5 && net.gnd) { short = true; flag(net); issues.push({ lv: "err", head: "Chập mạch", msg: "5V đang nối thẳng với GND. Tìm dây tô đỏ nối V với G rồi xoá." }); }
+    else if (net.pins.length && (net.v5 || net.gnd)) { flag(net); issues.push({ lv: "err", head: `Chân ${net.pins.map(pinName).join(", ")}`, msg: `Chân tín hiệu nối thẳng vào ${net.v5 ? "5V" : "GND"}. Khi chân xuất ${net.v5 ? "LOW" : "HIGH"} sẽ chập mạch.` }); }
+    if (net.pins.length > 1) { flag(net); issues.push({ lv: "warn", head: "Hai chân dính nhau", msg: `Chân ${net.pins.map(pinName).join(" và ")} bị nối với nhau.` }); }
+  }
+  for (const part of C.parts) {
+    const nV = netOf(`${part.id}:V`), nG = netOf(`${part.id}:G`), nS = netOf(`${part.id}:S`), used = n => n.nodes.length > 1;
+    const m = { powered: false, reversed: false, pin: null, sFixed: null, ok: false, msgs: [] }, L = partLabel(part), bad = m.msgs;
+    if (nV.gnd && !nV.v5 && nG.v5 && !nG.gnd) { m.reversed = true; flag(nV); flag(nG); bad.push(["err", "Cắm ngược V và G (đảo cực). Module không chạy; mạch thật có thể hỏng."]); }
+    else if (!(nV.v5 && nV.gnd)) {
+      if (!used(nV)) bad.push(["warn", "Chưa nối chân V (5V)."]);
+      else if (nV.gnd) { flag(nV); bad.push(["err", "Chân V đang nối vào GND. V phải nối 5V."]); }
+      else if (!nV.v5) bad.push(["warn", "Chân V chưa nối tới 5V của shield."]);
+      if (!used(nG)) bad.push(["warn", "Chưa nối chân G (GND)."]);
+      else if (nG.v5) { flag(nG); bad.push(["err", "Chân G đang nối vào 5V. G phải nối GND."]); }
+      else if (!nG.gnd) bad.push(["warn", "Chân G chưa nối tới GND của shield."]);
+    }
+    m.powered = nV.v5 && !nV.gnd && nG.gnd && !nG.v5;
+    if (!used(nS)) bad.push(["warn", "Chưa nối chân S (tín hiệu)."]);
+    else if (nS.pins.length === 1) m.pin = nS.pins[0];
+    else if (nS.v5 || nS.gnd) { m.sFixed = nS.v5 ? 1 : 0; if (TYPES[part.type].inp) flag(nS); bad.push([TYPES[part.type].inp ? "err" : "warn", `Chân S nối thẳng vào ${nS.v5 ? "5V" : "GND"}, code không điều khiển được.`]); }
+    else if (!nS.pins.length) bad.push(["warn", "Chân S chưa nối tới chân tín hiệu nào trên shield."]);
+    if (!used(nV) && !used(nG) && !used(nS)) bad.splice(0, bad.length, ["warn", "Chưa nối dây. Kéo đầu cắm trắng tới một cổng trên shield."]);
+    m.ok = m.powered && m.pin !== null && !bad.some(b => b[0] === "err");
+    m.lv = bad.some(b => b[0] === "err") ? "err" : bad.length ? "warn" : "ok";
+    for (const [lv, msg] of bad) issues.push({ lv, head: L, msg });
+    mods[part.id] = m;
+  }
+  return { short, issues, mods, badWires, netOf, pinNet: p => netOf("#P" + p) };
+}
+
+/* =====================================================================
+   3. TRINH BIEN DICH (tap con C++ Arduino)
+   ===================================================================== */
+class CErr { constructor(line, col, msg, note) { Object.assign(this, { line, col, msg, note }); } }
+function stripComments(src) {
+  let out = "", i = 0;
+  while (i < src.length) {
+    if (src[i] === "/" && src[i + 1] === "/") { while (i < src.length && src[i] !== "\n") { out += " "; i++; } }
+    else if (src[i] === "/" && src[i + 1] === "*") { out += "  "; i += 2; while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) { out += src[i] === "\n" ? "\n" : " "; i++; } out += "  "; i += 2; }
+    else if (src[i] === '"') { out += src[i++]; while (i < src.length && src[i] !== '"' && src[i] !== "\n") { if (src[i] === "\\") out += src[i++]; out += src[i++]; } if (src[i] === '"') out += src[i++]; }
+    else out += src[i++];
+  }
+  return out;
+}
+const OPS = ["<<=", ">>=", "==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "+", "-", "*", "/", "%", "<", ">", "=", "!", "(", ")", "{", "}", ";", ",", ".", "&", "|", "^", "~", "?", ":", "[", "]"];
+const TYPEW = new Set(["int", "long", "byte", "bool", "boolean", "float", "double", "char", "unsigned", "short", "word", "const", "static", "volatile", "uint8_t", "int8_t", "uint16_t", "int16_t", "uint32_t", "int32_t", "void", "String"]);
+const ASG = ["=", "+=", "-=", "*=", "/=", "%="];
+function lex(code, lc) {
+  const toks = [], macros = {}; let off = 0;
+  for (const ln of code.split("\n")) {
+    const m = /^\s*#\s*(\w+)\s*(.*)$/.exec(ln);
+    if (m) { if (m[1] === "define") { const d = /^([A-Za-z_]\w*)\s*(.*)$/.exec(m[2]); if (d) macros[d[1]] = d[2]; } code = code.slice(0, off) + " ".repeat(ln.length) + code.slice(off + ln.length); }
+    off += ln.length + 1;
+  }
+  const one = (src, base, out, depth) => {
+    let i = 0;
+    while (i < src.length) {
+      const ch = src[i]; if (/\s/.test(ch)) { i++; continue; }
+      const pos = base + (depth ? 0 : i); let m;
+      if ((m = /^(0[xX][0-9a-fA-F]+|\d+\.\d*(?:[eE][-+]?\d+)?|\.\d+|\d+)[uUlL]*/.exec(src.slice(i)))) { out.push({ t: "num", v: Number(m[1]), fl: /[.eE]/.test(m[1]) && !/^0x/i.test(m[1]), pos }); i += m[0].length; continue; }
+      if ((m = /^[A-Za-z_]\w*/.exec(src.slice(i)))) { const w = m[0]; if (macros[w] !== undefined && depth < 5) one(macros[w], pos, out, depth + 1); else out.push({ t: "id", v: w, pos }); i += w.length; continue; }
+      if (ch === '"') { let j = i + 1, s = ""; while (j < src.length && src[j] !== '"' && src[j] !== "\n") { if (src[j] === "\\") { j++; s += src[j] === "n" ? "\n" : src[j] === "t" ? "\t" : src[j]; } else s += src[j]; j++; } out.push({ t: "str", v: s, pos }); i = j + 1; continue; }
+      if (ch === "'") { const m2 = /^'(\\?.)'/.exec(src.slice(i)); if (m2) { out.push({ t: "num", v: m2[1].slice(-1).charCodeAt(0), pos }); i += m2[0].length; continue; } }
+      const op = OPS.find(o => src.startsWith(o, i));
+      if (op) { out.push({ t: "op", v: op, pos }); i += op.length; continue; }
+      const [l, c] = lc(pos); throw new CErr(l, c, `stray '${ch}' in program`);
+    }
+  };
+  one(code, 0, toks, 0); toks.push({ t: "eof", v: "", pos: code.length });
+  return toks;
+}
+const fmtTok = t => t.t === "id" ? `'${t.v}'` : t.t === "num" ? "numeric constant" : t.t === "str" ? "string constant" : t.t === "eof" ? "end of input" : `'${t.v}' token`;
+
+function parse(src) {
+  const code = stripComments(src);
+  const lc = idx => { const pre = code.slice(0, idx).split("\n"); return [pre.length, pre[pre.length - 1].length + 1]; };
+  const T = lex(code, lc); let k = 0;
+  const cur = () => T[k], nx = () => T[k++];
+  const is = (v, t = "op") => T[k].t === t && T[k].v === v;
+  const isW = v => T[k].t === "id" && T[k].v === v;
+  const err = (tok, msg, note) => { const [l, c] = lc(tok.pos); return new CErr(l, c, msg, note); };
+  const expect = v => { if (is(v)) return nx(); throw err(cur(), `expected '${v}' before ${fmtTok(cur())}`); };
+  const lineOf = tok => lc(tok.pos)[0];
+  const isType = () => cur().t === "id" && TYPEW.has(cur().v) && cur().v !== "void";
+  const typeSpec = () => { const ty = []; while (cur().t === "id" && TYPEW.has(cur().v)) ty.push(nx().v); return ty.filter(x => !["const", "static", "volatile"].includes(x)).join(" ") || "int"; };
+  const BIN = [["||"], ["&&"], ["|"], ["^"], ["&"], ["==", "!="], ["<", ">", "<=", ">="], ["<<", ">>"], ["+", "-"], ["*", "/", "%"]];
+  const lval = e => e.k === "var" || e.k === "idx";
+  function expr() { return assign(); }
+  function assign() {
+    const lhs = ternary();
+    if (cur().t === "op" && ASG.includes(cur().v)) { const t = nx(); if (!lval(lhs)) throw err(t, "lvalue required as left operand of assignment"); return { k: "assign", op: t.v, target: lhs, e: assign() }; }
+    return lhs;
+  }
+  function ternary() { const c = bin(0); if (is("?")) { nx(); const a = assign(); expect(":"); const b = assign(); return { k: "tern", c, a, b }; } return c; }
+  function bin(lv) { if (lv >= BIN.length) return unary(); let a = bin(lv + 1); while (cur().t === "op" && BIN[lv].includes(cur().v)) { const op = nx().v; a = { k: "bin", op, a, b: bin(lv + 1) }; } return a; }
+  function unary() {
+    if (cur().t === "op" && ["-", "!", "+", "~"].includes(cur().v)) { const op = nx().v; return { k: "un", op, a: unary() }; }
+    if (is("++") || is("--")) { const t = nx(), a = unary(); if (!lval(a)) throw err(t, "lvalue required as increment operand"); return { k: "inc", op: t.v, pre: true, target: a }; }
+    if (is("(") && T[k + 1].t === "id" && TYPEW.has(T[k + 1].v)) { nx(); const ty = typeSpec(); expect(")"); return { k: "cast", ty, a: unary() }; }
+    let e = primary();
+    if ((is("++") || is("--")) && lval(e)) return { k: "inc", op: nx().v, pre: false, target: e };
+    return e;
+  }
+  function args() { const a = []; expect("("); if (!is(")")) { a.push(expr()); while (is(",")) { nx(); a.push(expr()); } } expect(")"); return a; }
+  function primary() {
+    const t = cur();
+    if (t.t === "num") { nx(); return { k: "num", v: t.v, fl: t.fl }; }
+    if (t.t === "str") { nx(); return { k: "str", v: t.v }; }
+    if (is("(")) { nx(); const e = expr(); expect(")"); return e; }
+    if (t.t === "id") {
+      nx();
+      if (is(".")) { nx(); const m = cur(); if (m.t !== "id") throw err(m, `expected unqualified-id before ${fmtTok(m)}`); nx(); return { k: "call", name: t.v + "." + m.v, args: args(), tok: t }; }
+      if (is("(")) return { k: "call", name: t.v, args: args(), tok: t };
+      if (is("[")) { nx(); const i = expr(); expect("]"); return { k: "idx", name: t.v, i, tok: t }; }
+      return { k: "var", name: t.v, tok: t };
+    }
+    throw err(t, `expected primary-expression before ${fmtTok(t)}`);
+  }
+  function decl() {
+    const t0 = cur(), ty = typeSpec(), names = [];
+    do {
+      if (names.length) nx();
+      const n = cur(); if (n.t !== "id") throw err(n, `expected unqualified-id before ${fmtTok(n)}`); nx();
+      const d = { name: n.v, tok: n, arr: false, size: null, list: null, init: null };
+      if (is("[")) { nx(); d.arr = true; if (!is("]")) d.size = expr(); expect("]"); }
+      if (is("=")) {
+        nx();
+        if (d.arr) { expect("{"); d.list = []; while (!is("}")) { if (d.list.length) expect(","); if (is("}")) break; d.list.push(assign()); } nx(); }
+        else d.init = assign();
+      }
+      names.push(d);
+    } while (is(","));
+    if (!is(";")) throw err(cur(), `expected ',' or ';' before ${fmtTok(cur())}`);
+    nx();
+    return { k: "decl", ty, names, line: lineOf(t0) };
+  }
+  function stmt() {
+    const t = cur(), line = lineOf(t);
+    if (is("{")) return block();
+    if (is(";")) { nx(); return { k: "empty", line }; }
+    if (t.t === "id") {
+      if (t.v === "if") { nx(); expect("("); const c = expr(); expect(")"); const a = stmt(); let b = null; if (isW("else")) { nx(); b = stmt(); } return { k: "if", c, a, b, line }; }
+      if (t.v === "while") { nx(); expect("("); const c = expr(); expect(")"); return { k: "while", c, body: stmt(), line }; }
+      if (t.v === "do") { nx(); const body = stmt(); if (!isW("while")) throw err(cur(), `expected 'while' before ${fmtTok(cur())}`); nx(); expect("("); const c = expr(); expect(")"); expect(";"); return { k: "do", c, body, line }; }
+      if (t.v === "for") {
+        nx(); expect("("); let init = null;
+        if (isType()) init = decl(); else if (is(";")) nx(); else { init = { k: "expr", e: expr(), line }; expect(";"); }
+        const c = is(";") ? null : expr(); expect(";");
+        const step = is(")") ? null : expr(); expect(")");
+        return { k: "for", init, c, step, body: stmt(), line };
+      }
+      if (t.v === "switch") {
+        nx(); expect("("); const e = expr(); expect(")"); expect("{"); const cases = [];
+        while (!is("}")) {
+          if (cur().t === "eof") throw err(cur(), "expected '}' at end of input");
+          if (isW("case")) { nx(); const v = ternary(); expect(":"); cases.push({ v, body: [] }); }
+          else if (isW("default")) { nx(); expect(":"); cases.push({ v: null, body: [] }); }
+          else { if (!cases.length) throw err(cur(), `expected 'case' before ${fmtTok(cur())}`); cases[cases.length - 1].body.push(stmt()); }
+        }
+        nx(); return { k: "switch", e, cases, line };
+      }
+      if (t.v === "return") { nx(); let e = null; if (!is(";")) e = expr(); expect(";"); return { k: "return", e, line }; }
+      if (t.v === "break" || t.v === "continue") { nx(); expect(";"); return { k: t.v, line }; }
+      if (isType()) return decl();
+    }
+    const e = expr(); expect(";");
+    return { k: "expr", e, line };
+  }
+  function block() { const t = expect("{"), body = []; while (!is("}")) { if (cur().t === "eof") throw err(cur(), "expected '}' at end of input"); body.push(stmt()); } nx(); return { k: "block", body, line: lineOf(t) }; }
+  const globals = [], funcs = {};
+  while (cur().t !== "eof") {
+    const t0 = cur();
+    if (t0.t === "id" && TYPEW.has(t0.v)) {
+      const save = k, ty = typeSpec(), n = cur();
+      if (n.t === "id" && T[k + 1].t === "op" && T[k + 1].v === "(") {
+        nx(); expect("(");
+        const params = [];
+        if (isW("void") && T[k + 1].v === ")") nx();
+        while (!is(")")) {
+          if (params.length) expect(",");
+          if (!(cur().t === "id" && TYPEW.has(cur().v))) throw err(cur(), `expected parameter type before ${fmtTok(cur())}`);
+          const pty = typeSpec(), pn = cur(); if (pn.t !== "id") throw err(pn, `expected unqualified-id before ${fmtTok(pn)}`); nx();
+          params.push({ name: pn.v, ty: pty });
+        }
+        nx();
+        if (is(";")) { nx(); continue; }
+        if (!is("{")) throw err(cur(), `expected '{' before ${fmtTok(cur())}`);
+        funcs[n.v] = { ty, params, body: block(), line: lineOf(n), tok: n };
+        continue;
+      }
+      k = save; globals.push(decl()); continue;
+    }
+    throw err(t0, t0.t === "id" ? `'${t0.v}' does not name a type` : `expected unqualified-id before ${fmtTok(t0)}`);
+  }
+  return { globals, funcs, lc };
+}
+
+const BUILTIN = { pinMode: [2, 2], digitalWrite: [2, 2], digitalRead: [1, 1], analogRead: [1, 1], analogWrite: [2, 2], delay: [1, 1], delayMicroseconds: [1, 1],
+  millis: [0, 0], micros: [0, 0], map: [5, 5], constrain: [3, 3], min: [2, 2], max: [2, 2], abs: [1, 1], random: [1, 2], randomSeed: [1, 1],
+  tone: [2, 3], noTone: [1, 1], "Serial.begin": [1, 1], "Serial.print": [1, 2], "Serial.println": [0, 2] };
+const CONSTS = { HIGH: 1, LOW: 0, true: 1, false: 0, OUTPUT: 1, INPUT: 0, INPUT_PULLUP: 2, LED_BUILTIN: 13, A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19 };
+function resolve(P) {
+  const errs = [], known = new Set([...Object.keys(CONSTS), ...Object.keys(BUILTIN), ...Object.keys(P.funcs)]);
+  const pos = tok => P.lc(tok.pos);
+  const notDecl = (tok, name, sc) => { const [l, c] = pos(tok); const s = [...known, ...sc].find(n => n.toLowerCase() === name.toLowerCase() && n !== name); errs.push(new CErr(l, c, `'${name}' was not declared in this scope`, s ? `suggested alternative: '${s}'` : null)); };
+  function ex(e, sc) {
+    if (!e) return;
+    switch (e.k) {
+      case "var": if (!(e.name in CONSTS) && !sc.has(e.name)) notDecl(e.tok, e.name, sc); break;
+      case "idx": if (!sc.has(e.name)) notDecl(e.tok, e.name, sc); ex(e.i, sc); break;
+      case "assign": ex(e.target, sc); ex(e.e, sc); break;
+      case "inc": ex(e.target, sc); break;
+      case "call": {
+        const [l, c] = pos(e.tok);
+        if (BUILTIN[e.name]) { const [lo, hi] = BUILTIN[e.name]; if (e.args.length < lo || e.args.length > hi) errs.push(new CErr(l, c, `${e.args.length < lo ? "too few" : "too many"} arguments to function '${e.name}'`, `${e.name} cần ${lo === hi ? lo : lo + " hoặc " + hi} giá trị trong ngoặc`)); }
+        else if (P.funcs[e.name]) { const n = P.funcs[e.name].params.length; if (e.args.length !== n) errs.push(new CErr(l, c, `${e.args.length < n ? "too few" : "too many"} arguments to function '${e.name}'`, `${e.name} cần ${n} giá trị trong ngoặc`)); }
+        else if (e.name.includes(".") || ["pulseIn", "attachInterrupt", "shiftOut"].includes(e.name)) errs.push(new CErr(l, c, `mô phỏng chưa hỗ trợ lệnh '${e.name}'`));
+        else notDecl(e.tok, e.name, sc);
+        e.args.forEach(a => ex(a, sc)); break;
+      }
+      case "bin": ex(e.a, sc); ex(e.b, sc); break;
+      case "un": case "cast": ex(e.a, sc); break;
+      case "tern": ex(e.c, sc); ex(e.a, sc); ex(e.b, sc); break;
+    }
+  }
+  function st(s, sc) {
+    if (!s) return;
+    switch (s.k) {
+      case "block": { const s2 = new Set(sc); s.body.forEach(x => st(x, s2)); break; }
+      case "decl": s.names.forEach(n => { ex(n.init, sc); ex(n.size, sc); (n.list || []).forEach(x => ex(x, sc)); sc.add(n.name); }); break;
+      case "expr": case "return": ex(s.e, sc); break;
+      case "if": ex(s.c, sc); st(s.a, new Set(sc)); st(s.b, new Set(sc)); break;
+      case "while": case "do": ex(s.c, sc); st(s.body, new Set(sc)); break;
+      case "for": { const s2 = new Set(sc); st(s.init, s2); ex(s.c, s2); ex(s.step, s2); st(s.body, s2); break; }
+      case "switch": { ex(s.e, sc); const s2 = new Set(sc); s.cases.forEach(c => { ex(c.v, s2); c.body.forEach(x => st(x, s2)); }); break; }
+    }
+  }
+  const g = new Set();
+  for (const d of P.globals) st(d, g);
+  for (const f in P.funcs) { const s = new Set(g); P.funcs[f].params.forEach(p => s.add(p.name)); st(P.funcs[f].body, s); }
+  if (!errs.length && !P.funcs.setup) errs.push(new CErr(0, 0, "undefined reference to `setup'"));
+  if (!errs.length && !P.funcs.loop) errs.push(new CErr(0, 0, "undefined reference to `loop'"));
+  return errs;
+}
+function compile(src) {
+  try { const P = parse(src); return { P, errors: resolve(P) }; }
+  catch (e) { if (e instanceof CErr) return { errors: [e] }; throw e; }
+}
+// Giai thich loi bang loi de hieu
+function friendly(e, src) {
+  const lines = src.split("\n"); let m;
+  if (/^expected (',' or )?';'/.test(e.msg)) {
+    const before = (lines[e.line - 1] || "").slice(0, e.col - 1).trim();
+    let L = e.line; if (!before) { L = e.line - 1; while (L > 1 && !(lines[L - 1] || "").trim()) L--; }
+    return { line: L, text: `Dòng ${L}: thiếu dấu ; ở cuối câu lệnh.` };
+  }
+  if ((m = /^'(.+)' was not declared/.exec(e.msg))) {
+    const s = e.note && /'(.+)'/.exec(e.note);
+    return { line: e.line, text: s ? `Dòng ${e.line}: máy không hiểu chữ ${m[1]}. Có phải con muốn viết ${s[1]}? Chữ hoa và chữ thường là khác nhau.` : `Dòng ${e.line}: ${m[1]} chưa được khai báo. Kiểm tra chính tả, hoặc khai báo biến trước khi dùng (ví dụ int ${m[1]} = 0;).` };
+  }
+  if (/^expected '}' at end/.test(e.msg)) return { line: e.line, text: "Thiếu dấu } để đóng khối lệnh. Đếm lại các cặp { }." };
+  if ((m = /^expected '([()\]{])'/.exec(e.msg))) return { line: e.line, text: `Dòng ${e.line}: thiếu dấu ${m[1]}.` };
+  if ((m = /^'(.+)' does not name a type/.exec(e.msg))) return { line: e.line, text: `Dòng ${e.line}: ${m[1]} không phải kiểu dữ liệu. Câu lệnh phải nằm trong { } của setup() hoặc loop(). Kiểm tra chữ hoa, chữ thường (void, int).` };
+  if ((m = /`(setup|loop)'/.exec(e.msg))) return { line: 0, text: `Chương trình thiếu hàm ${m[1]}(). Cần có đủ void setup() và void loop().` };
+  if (/arguments to function/.test(e.msg)) return { line: e.line, text: `Dòng ${e.line}: ${e.note}.` };
+  if ((m = /^stray '(.)'/.exec(e.msg))) return { line: e.line, text: `Dòng ${e.line}: có ký tự lạ ${m[1]}. Xoá ký tự đó.` };
+  if (/^mô phỏng/.test(e.msg)) return { line: e.line, text: `Dòng ${e.line}: ${e.msg}.` };
+  return { line: e.line, text: `Dòng ${e.line}: câu lệnh viết chưa đúng cú pháp.` };
+}
+
+/* ---------- May ao: chay tung buoc, dem thoi gian bang micro giay ---------- */
+const COST = 4;
+class RunErr { constructor(line, msg) { this.line = line; this.msg = msg; } }
+const PWM_PINS = new Set([3, 5, 6, 9, 10, 11]);
+function wrapType(ty, v) {
+  if (typeof v === "string") return v;
+  if (/float|double/.test(ty)) return v;
+  v = Math.trunc(v);
+  if (/bool/.test(ty)) return v ? 1 : 0;
+  if (/^(unsigned char|byte|uint8_t)$/.test(ty)) return ((v % 256) + 256) % 256;
+  if (/^(char|int8_t)$/.test(ty)) return ((v + 128) & 0xFF) - 128;
+  if (/unsigned long|uint32_t/.test(ty)) return v >>> 0;
+  if (/long|int32_t/.test(ty)) return v | 0;
+  if (/unsigned|word|uint16_t/.test(ty)) return v & 0xFFFF;
+  if (ty === "String") return String(v);
+  return ((v + 32768) & 0xFFFF) - 32768;
+}
+const sim = {
+  running: false, P: null, gen: null, vt: 0, waitUntil: 0, speed: 1, line: 0, pend: 0, depth: 0, env: null, genv: null,
+  pins: [], acc: {}, notes: new Set(), rng: 12345, serialOn: false,
+  reset() {
+    this.pins = Array.from({ length: 20 }, () => ({ mode: 0, out: 0, pwm: null, tone: 0, toneEnd: 0 }));
+    this.vt = 0; this.waitUntil = 0; this.line = 0; this.pend = 0; this.depth = 0; this.env = null; this.notes = new Set(); this.rng = 12345; this.serialOn = false;
+    if (this.P) this.gen = this.main();
+  },
+  toneOn(s) { return s.tone > 0 && (!s.toneEnd || this.vt < s.toneEnd); },
+  level(p) {
+    const s = this.pins[p];
+    if (this.toneOn(s)) return 0.5;
+    if (s.mode === 1) return s.pwm !== null ? s.pwm : s.out;
+    return s.out && s.mode !== 2 ? 0.08 : 0;
+  },
+  adv(t, watched) { const dt = t - this.vt; if (dt <= 0) return; for (const p of watched) this.acc[p] = (this.acc[p] || 0) + dt * this.level(p); this.vt = t; },
+  *main() {
+    const genv = { vars: new Map(), up: null }; this.genv = genv; this.env = genv;
+    for (const d of this.P.globals) yield* this.stmt(d, genv);
+    yield* this.callUser("setup", []);
+    for (;;) { yield* this.callUser("loop", []); yield COST; }
+  },
+  *callUser(name, args) {
+    const f = this.P.funcs[name], env = { vars: new Map(), up: this.genv };
+    f.params.forEach((p, i) => env.vars.set(p.name, { v: wrapType(p.ty, args[i] ?? 0), ty: p.ty }));
+    if (++this.depth > 120) throw new RunErr(this.line, `hàm ${name}() gọi lồng nhau quá nhiều lần`);
+    const back = this.env;
+    const r = yield* this.stmt(f.body, env);
+    this.depth--; this.env = back;
+    const v = r && typeof r === "object" ? r.ret : 0;
+    return f.ty === "void" ? 0 : wrapType(f.ty, v);
+  },
+  lookup(env, name) { for (let e = env; e; e = e.up) if (e.vars.has(name)) return e.vars.get(name); return null; },
+  *stmt(s, env) {
+    this.env = env;
+    switch (s.k) {
+      case "block": { const e2 = { vars: new Map(), up: env }; for (const x of s.body) { const r = yield* this.stmt(x, e2); if (r) return r; } this.env = env; return; }
+      case "empty": return;
+      case "decl":
+        this.line = s.line;
+        for (const n of s.names) {
+          if (n.arr) {
+            const vals = []; for (const x of n.list || []) vals.push(wrapType(s.ty, (yield* this.ev(x, env))));
+            const size = n.size ? Math.trunc((yield* this.ev(n.size, env))) : vals.length;
+            if (!(size > 0 && size <= 1000)) throw new RunErr(s.line, `mảng ${n.name} có kích thước không hợp lệ`);
+            while (vals.length < size) vals.push(0);
+            env.vars.set(n.name, { arr: vals.slice(0, size), ty: s.ty });
+          } else env.vars.set(n.name, { v: wrapType(s.ty, n.init ? (yield* this.ev(n.init, env)) : 0), ty: s.ty });
+        }
+        yield COST; return;
+      case "expr":
+        this.line = s.line; yield* this.ev(s.e, env); this.line = s.line; this.env = env; yield COST;
+        if (this.pend) { const w = this.pend; this.pend = 0; yield w; }
+        return;
+      case "if": { this.line = s.line; const c = yield* this.ev(s.e || s.c, env); yield COST; if (c) return yield* this.stmt(s.a, env); if (s.b) return yield* this.stmt(s.b, env); return; }
+      case "while":
+        for (;;) { this.line = s.line; this.env = env; const c = yield* this.ev(s.c, env); yield COST; if (!c) return; const r = yield* this.stmt(s.body, env); if (r === "break") return; if (r && r !== "continue") return r; }
+      case "do":
+        for (;;) { const r = yield* this.stmt(s.body, env); if (r === "break") return; if (r && r !== "continue") return r; this.line = s.line; this.env = env; const c = yield* this.ev(s.c, env); yield COST; if (!c) return; }
+      case "for": {
+        const e2 = { vars: new Map(), up: env }; this.line = s.line;
+        if (s.init) yield* this.stmt(s.init, e2);
+        for (;;) {
+          this.line = s.line; this.env = e2; const c = s.c ? (yield* this.ev(s.c, e2)) : 1; yield COST; if (!c) return;
+          const r = yield* this.stmt(s.body, e2); if (r === "break") return; if (r && r !== "continue") return r;
+          if (s.step) { this.line = s.line; yield* this.ev(s.step, e2); }
+        }
+      }
+      case "switch": {
+        this.line = s.line; const v = yield* this.ev(s.e, env); yield COST;
+        let start = -1;
+        for (let i = 0; i < s.cases.length && start < 0; i++) if (s.cases[i].v && (yield* this.ev(s.cases[i].v, env)) === v) start = i;
+        if (start < 0) start = s.cases.findIndex(c => !c.v);
+        if (start < 0) return;
+        const e2 = { vars: new Map(), up: env };
+        for (let i = start; i < s.cases.length; i++) for (const x of s.cases[i].body) { const r = yield* this.stmt(x, e2); if (r === "break") return; if (r) return r; }
+        return;
+      }
+      case "return": { this.line = s.line; const v = s.e ? (yield* this.ev(s.e, env)) : 0; yield COST; return { ret: v }; }
+      case "break": case "continue": this.line = s.line; return s.k;
+    }
+  },
+  isFl(e, env) {
+    switch (e.k) {
+      case "num": return e.fl;
+      case "var": case "idx": { const r = this.lookup(env, e.name); return !!r && /float|double/.test(r.ty); }
+      case "bin": return this.isFl(e.a, env) || this.isFl(e.b, env);
+      case "un": return this.isFl(e.a, env);
+      case "cast": return /float|double/.test(e.ty);
+      case "call": return this.P.funcs[e.name] ? /float|double/.test(this.P.funcs[e.name].ty) : false;
+      default: return false;
+    }
+  },
+  *lref(t, env) {
+    const r = this.lookup(env, t.name);
+    if (t.k === "var") { if (r.arr) throw new RunErr(this.line, `${t.name} là mảng, cần viết kèm chỉ số, ví dụ ${t.name}[0]`); return { get: () => r.v, set: v => (r.v = wrapType(r.ty, v)) }; }
+    if (!r.arr) throw new RunErr(this.line, `${t.name} không phải mảng`);
+    const i = Math.trunc((yield* this.ev(t.i, env)));
+    if (i < 0 || i >= r.arr.length) throw new RunErr(this.line, `${t.name}[${i}] nằm ngoài mảng. Chỉ số chỉ được từ 0 đến ${r.arr.length - 1}.`);
+    return { get: () => r.arr[i], set: v => (r.arr[i] = wrapType(r.ty, v)) };
+  },
+  *ev(e, env) {
+    switch (e.k) {
+      case "num": case "str": return e.v;
+      case "var": { if (e.name in CONSTS) return CONSTS[e.name]; return (yield* this.lref(e, env)).get(); }
+      case "idx": return (yield* this.lref(e, env)).get();
+      case "assign": {
+        const L = yield* this.lref(e.target, env), r = yield* this.ev(e.e, env), c = L.get(), intDiv = !this.isFl(e.target, env) && !this.isFl(e.e, env);
+        return L.set(e.op === "=" ? r : e.op === "+=" ? c + r : e.op === "-=" ? c - r : e.op === "*=" ? c * r : e.op === "/=" ? this.div(c, r, intDiv) : this.mod(c, r));
+      }
+      case "inc": { const L = yield* this.lref(e.target, env), old = L.get(), nv = L.set(old + (e.op === "++" ? 1 : -1)); return e.pre ? nv : old; }
+      case "tern": return (yield* this.ev(e.c, env)) ? (yield* this.ev(e.a, env)) : (yield* this.ev(e.b, env));
+      case "un": { const a = yield* this.ev(e.a, env); return e.op === "-" ? -a : e.op === "!" ? (a ? 0 : 1) : e.op === "~" ? ~a : a; }
+      case "cast": return wrapType(e.ty, (yield* this.ev(e.a, env)));
+      case "bin": {
+        if (e.op === "&&") return (yield* this.ev(e.a, env)) && (yield* this.ev(e.b, env)) ? 1 : 0;
+        if (e.op === "||") return (yield* this.ev(e.a, env)) || (yield* this.ev(e.b, env)) ? 1 : 0;
+        const a = yield* this.ev(e.a, env), b = yield* this.ev(e.b, env);
+        switch (e.op) {
+          case "+": return typeof a === "string" || typeof b === "string" ? String(a) + String(b) : a + b;
+          case "-": return a - b; case "*": return a * b;
+          case "/": return this.div(a, b, !this.isFl(e, env)); case "%": return this.mod(a, b);
+          case "<": return +(a < b); case ">": return +(a > b); case "<=": return +(a <= b); case ">=": return +(a >= b);
+          case "==": return +(a === b); case "!=": return +(a !== b);
+          case "&": return a & b; case "|": return a | b; case "^": return a ^ b; case "<<": return a << b; case ">>": return a >> b;
+        }
+        return 0;
+      }
+      case "call": {
+        const A = []; for (const a of e.args) A.push((yield* this.ev(a, env)));
+        if (this.P.funcs[e.name]) { const v = yield* this.callUser(e.name, A); this.env = env; return v; }
+        return this.builtin(e, A, env);
+      }
+    }
+  },
+  div(a, b, intDiv) { if (b === 0) throw new RunErr(this.line, "phép chia cho 0"); return intDiv ? Math.trunc(a / b) : a / b; },
+  mod(a, b) { if (b === 0) throw new RunErr(this.line, "phép chia lấy dư cho 0"); return Math.trunc(a) % Math.trunc(b); },
+  pinArg(v, fn) { v = Math.trunc(v); if (v < 0 || v > 19) throw new RunErr(this.line, `${fn}: Arduino Uno không có chân ${v}`); return v; },
+  builtin(e, A, env) {
+    switch (e.name) {
+      case "pinMode": { const p = this.pinArg(A[0], "pinMode"); this.pins[p].mode = A[1]; this.pins[p].out = A[1] === 2 ? 1 : this.pins[p].out; return 0; }
+      case "digitalWrite": { const p = this.pinArg(A[0], "digitalWrite"), s = this.pins[p]; s.out = A[1] ? 1 : 0; s.pwm = null; if (s.mode !== 1 && s.out) this.notes.add("noOutput:" + p); this.checkShort(p); return 0; }
+      case "analogWrite": {
+        const p = this.pinArg(A[0], "analogWrite"), v = Math.max(0, Math.min(255, Math.trunc(A[1]))), s = this.pins[p];
+        s.mode = 1;
+        if (PWM_PINS.has(p)) { s.pwm = v / 255; s.out = v > 0 ? 1 : 0; } else { s.pwm = null; s.out = v >= 128 ? 1 : 0; this.notes.add("noPwm:" + p); }
+        this.checkShort(p); return 0;
+      }
+      case "digitalRead": return readDigital(this.pinArg(A[0], "digitalRead"));
+      case "analogRead": { let p = Math.trunc(A[0]); if (p < 14) p += 14; if (p > 19) throw new RunErr(this.line, "analogRead chỉ đọc được chân A0 đến A5"); return readAnalog(p); }
+      case "delay": this.pend = Math.max(0, A[0]) * 1000; return 0;
+      case "delayMicroseconds": this.pend = Math.max(0, A[0]); return 0;
+      case "millis": return Math.floor(this.vt / 1000);
+      case "micros": return Math.floor(this.vt);
+      case "map": { const [x, a, b, c, d] = A.map(Math.trunc); if (b === a) throw new RunErr(this.line, "map: hai số đầu của khoảng bằng nhau"); return Math.trunc((x - a) * (d - c) / (b - a)) + c; }
+      case "constrain": return Math.min(Math.max(A[0], A[1]), A[2]);
+      case "min": return Math.min(A[0], A[1]); case "max": return Math.max(A[0], A[1]); case "abs": return Math.abs(A[0]);
+      case "random": { this.rng = (this.rng * 1103515245 + 12345) & 0x7fffffff; const lo = A.length > 1 ? A[0] : 0, hi = A.length > 1 ? A[1] : A[0]; return lo + this.rng % Math.max(1, hi - lo); }
+      case "randomSeed": this.rng = Math.trunc(A[0]) || 1; return 0;
+      case "tone": { const p = this.pinArg(A[0], "tone"), s = this.pins[p]; s.mode = 1; s.tone = Math.max(31, A[1]); s.toneEnd = A.length > 2 ? this.vt + A[2] * 1000 : 0; return 0; }
+      case "noTone": { const p = this.pinArg(A[0], "noTone"); this.pins[p].tone = 0; return 0; }
+      case "Serial.begin": this.serialOn = true; return 0;
+      case "Serial.print": case "Serial.println": {
+        if (!this.serialOn) this.notes.add("serialOff");
+        let v = A[0] === undefined ? "" : A[0];
+        if (typeof v === "number") v = (Number.isInteger(v) && !this.isFl(e.args[0], env)) ? String(v) : v.toFixed(A[1] ?? 2);
+        serialWrite(v + (e.name.endsWith("ln") ? "\n" : "")); return 0;
+      }
+    }
+    return 0;
+  },
+  checkShort(p) {
+    if (!ANA) return; const net = ANA.pinNet(p), s = this.pins[p];
+    if (s.mode === 1 && ((s.out && net.gnd) || (!s.out && net.v5))) throw new RunErr(this.line, `chập mạch: chân ${pinName(p)} xuất ${s.out ? "HIGH" : "LOW"} nhưng đang nối thẳng vào ${net.gnd ? "GND" : "5V"}.`);
+  },
+  guard(fn) { try { fn(); return true; } catch (e) { if (e instanceof RunErr) { stopWithError(e); return false; } throw e; } },
+  frame(realMs, watched) {
+    this.acc = {}; const t0 = this.vt;
+    if (!this.running) return {};
+    if (this.speed === 0) { const d = {}; for (const p of watched) d[p] = this.level(p); return d; }
+    const target = this.vt + realMs * 1000 * this.speed;
+    let ops = 0;
+    const ok = this.guard(() => {
+      while (this.vt < target && ops < 60000) {
+        if (this.waitUntil > this.vt) { this.adv(Math.min(this.waitUntil, target), watched); continue; }
+        const r = this.gen.next(); ops++;
+        if (r.done) { this.adv(target, watched); break; }
+        if (r.value <= COST) this.adv(this.vt + r.value, watched); else this.waitUntil = this.vt + r.value;
+      }
+    });
+    if (!ok) return {};
+    const span = Math.max(1, this.vt - t0), duty = {};
+    for (const p of watched) duty[p] = (this.acc[p] || 0) / span;
+    return duty;
+  },
+  stepOnce() {
+    if (!this.running) return;
+    const start = this.line; let n = 0;
+    this.guard(() => {
+      while (n < 20000) {
+        if (this.waitUntil > this.vt) this.vt = this.waitUntil;
+        const r = this.gen.next(); n++;
+        if (r.done) break;
+        if (r.value <= COST) this.vt += r.value; else this.waitUntil = this.vt + r.value;
+        if (this.line !== start && this.line) break;
+      }
+    });
+  }
+};
+function readDigital(p) {
+  const s = sim.pins[p]; if (s.mode === 1) return s.out;
+  const src = inputSource(p);
+  if (src === null) { if (s.mode === 2) return 1; sim.notes.add("float:" + p); return (Math.floor(sim.vt / 3700) * 7919 % 13) < 6 ? 1 : 0; }
+  return src >= 512 ? 1 : 0;
+}
+function readAnalog(p) { const src = inputSource(p); if (src === null) { sim.notes.add("float:" + p); return 300 + (Math.floor(sim.vt / 5000) * 7919 % 400); } return src; }
+function inputSource(p) {
+  if (!ANA) return null;
+  const net = ANA.pinNet(p);
+  if (net.v5) return 1023; if (net.gnd) return 0;
+  for (const part of C.parts) {
+    const m = ANA.mods[part.id]; if (!m || m.pin !== p || !TYPES[part.type].inp) continue;
+    if (!m.powered) return null;
+    if (part.type === "button") return part.pressed ? 1023 : 0;
+    return Math.round(part.value ?? 512);
+  }
+  return null;
+}
+
+/* =====================================================================
+   4. BAN LAP MACH 2D
+   ===================================================================== */
+const svg = $("svg2d");
+let vb = { x: 60, y: 70, w: 1080, h: 760 }, sel = null, drag = null;
+const setVB = () => svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+function svgPt(e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+function fit() {
+  const xs = [CX - 420, CX + 230], ys = [CY - 390, CY + 250];
+  for (const p of C.parts) { xs.push(p.x - 90, p.x + 90); ys.push(p.y - 100, p.y + 100); }
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const r = (svg.clientWidth || 800) / Math.max(1, svg.clientHeight || 600); let w = x1 - x0 + 80, h = y1 - y0 + 110;
+  if (w / h < r) w = h * r; else h = w / r;
+  vb = { x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2 + 10, w, h }; setVB();
+}
+const wirePath = (a, b) => { const dy = Math.max(40, Math.abs(b.x - a.x) * 0.25 + Math.abs(b.y - a.y) * 0.15); return `M${a.x},${a.y} C${a.x},${a.y - dy} ${b.x},${b.y - dy} ${b.x},${b.y}`; };
+const BOARD_SVG = (() => {
+  const X = v => CX + v * K2, Y = v => CY + v * K2;
+  let s = `<g id="board">`;
+  s += `<rect x="${X(-BW / 2) - 6}" y="${Y(-BL / 2) - 6}" width="${BW * K2 + 12}" height="${BL * K2 + 12}" rx="14" fill="#0b0c0d" opacity=".55"/>`;
+  s += `<rect data-usb="1" x="${X(-1.55)}" y="${Y(-BL / 2) - 22}" width="40" height="28" rx="4" fill="#b9c0c4" stroke="#777" style="cursor:pointer"><title>Cổng USB-C: cắm cáp vào đây</title></rect><text x="${X(-1.55) + 48}" y="${Y(-BL / 2) - 4}" fill="#e0e0e0" font-size="12" font-weight="700" pointer-events="none">USB-C</text>`;
+  s += `<rect x="${X(-BW / 2)}" y="${Y(-BL / 2)}" width="${BW * K2}" height="${BL * K2}" rx="12" fill="#15181a" stroke="#2c3236"/>`;
+  s += `<rect x="${X(0.05)}" y="${Y(-BL / 2) + 6}" width="58" height="36" rx="4" fill="#1d9a4b"/><text x="${X(0.55)}" y="${Y(-BL / 2) + 30}" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">VIN</text>`;
+  s += `<text x="${CX + 10}" y="${Y(-2.6)}" fill="#f2f2f2" font-size="24" font-weight="800" text-anchor="middle">MakerEDU</text><text x="${CX + 10}" y="${Y(-2.6) + 20}" fill="#cfcfcf" font-size="14" font-weight="600" text-anchor="middle">Shield</text>`;
+  s += `<circle cx="${X(-2.05)}" cy="${Y(-2.75)}" r="11" fill="#2b2b2b" stroke="#555"/><text x="${X(-2.05)}" y="${Y(-2.75) + 26}" fill="#bbb" font-size="10" text-anchor="middle">RESET</text>`;
+  s += `<rect id="onled" x="${X(-2.15)}" y="${Y(-2.1)}" width="12" height="8" rx="2" fill="#3a0d0a"/><text x="${X(-1.85)}" y="${Y(-2.1) + 8}" fill="#bbb" font-size="10">ON</text>`;
+  for (const p of PORTS) {
+    const x = X(p.x), y = Y(p.z), left = p.x < 0, sig = p.pin !== undefined;
+    s += `<rect ${sig ? `class="conn" data-port="${p.id}" style="cursor:copy"` : ""} x="${x - 26}" y="${y - 14}" width="52" height="28" rx="4" fill="${p.deco ? "#cfcac0" : "#f3f0e8"}" stroke="#9a968c"><title>${sig ? "Cổng " + p.label : p.label}</title></rect>`;
+    s += `<text x="${left ? x + 34 : x - 34}" y="${y + 6}" fill="#fff" font-size="${p.label.length > 4 ? 12 : 16}" font-weight="800" text-anchor="${left ? "start" : "end"}" pointer-events="none">${p.label}</text>`;
+    if (p.deco) for (let k = 0; k < p.deco; k++) s += `<circle cx="${x - 15 + k * 10}" cy="${y}" r="3" fill="#777" pointer-events="none"/>`;
+    for (const [r, off] of portPins(p)) {
+      s += `<text x="${X(p.x + off)}" y="${y + 24}" fill="#9fb0aa" font-size="9" font-weight="700" text-anchor="middle" pointer-events="none">${r}</text>`;
+      s += `<g class="pin" data-node="port:${p.id}:${r}"><circle cx="${X(p.x + off)}" cy="${y}" r="10" fill="transparent"/><circle class="pd" cx="${X(p.x + off)}" cy="${y}" r="5.5" fill="${ROLE_COLOR[r]}" stroke="#777"/><title>${p.label}: chân ${r === "G" ? "G (GND)" : r === "V" ? "V (5V)" : "S (tín hiệu)"}</title></g>`;
+    }
+  }
+  return s + `</g>`;
+})();
+const USB_PORT = { x: CX - 1.55 * K2 + 20, y: CY - BL / 2 * K2 - 22 };
+const PC = { x: CX - 330, y: CY - 330 };
+let usbDragPt = null;
+function usbSVG() {
+  const dragging = drag && drag.kind === "usb" && usbDragPt;
+  const at = dragging ? usbDragPt : powered ? { x: USB_PORT.x, y: USB_PORT.y - 14 } : (usbDragPt || { x: CX - 170, y: CY - 300 });
+  let s = `<g id="usb">`;
+  s += `<rect x="${PC.x - 70}" y="${PC.y - 48}" width="140" height="90" rx="8" fill="#2a2f33" stroke="#555"/><rect x="${PC.x - 60}" y="${PC.y - 40}" width="120" height="66" rx="3" fill="${powered ? "#2c6f8f" : "#1b2a33"}"/><rect x="${PC.x - 84}" y="${PC.y + 42}" width="168" height="10" rx="4" fill="#3a4045"/>`;
+  s += `<text x="${PC.x}" y="${PC.y - 2}" fill="#dfe9ee" font-size="15" font-weight="700" text-anchor="middle" pointer-events="none">Máy tính</text>`;
+  const a = { x: PC.x + 70, y: PC.y + 20 }, b = { x: at.x, y: at.y - 24 }, d = `M${a.x},${a.y} C${a.x + 70},${a.y} ${b.x},${b.y - 90} ${b.x},${b.y}`;
+  s += `<path d="${d}" stroke="#000" stroke-width="10" fill="none" opacity=".35" pointer-events="none"/><path d="${d}" stroke="#f1f1f1" stroke-width="7" fill="none" pointer-events="none"/>`;
+  s += `<g data-usbplug="1" style="cursor:grab" transform="translate(${at.x},${at.y})"><rect x="-26" y="-34" width="52" height="66" fill="transparent"/><rect x="-17" y="-26" width="34" height="40" rx="6" fill="#f4f4f4" stroke="#999"/><rect x="-10" y="14" width="20" height="10" rx="3" fill="#b9c0c4"/><title>Cáp USB: kéo vào cổng USB-C trên bo mạch</title></g>`;
+  if (!powered && !dragging) s += `<text x="${at.x + 28}" y="${at.y + 4}" fill="#fff" font-size="14" font-weight="700" pointer-events="none">Kéo vào cổng USB-C</text>`;
+  return s + `</g>`;
+}
+function partSVG(p) {
+  const h = MOD * K2 / 2, on = sel && sel.kind === "part" && sel.id === p.id, cz = CONN_Z * K2, m = ANA && ANA.mods[p.id];
+  let s = `<g class="part" transform="translate(${p.x},${p.y})">`;
+  s += `<rect class="part-body" data-part="${p.id}" x="${-h}" y="${-h}" width="${2 * h}" height="${2 * h}" rx="10" fill="#17191b" stroke="${on ? "#ffd84d" : "#3a4044"}" stroke-width="${on ? 3.5 : 1.5}"/>`;
+  for (const [cx, cy] of [[-h + 14, -h + 14], [h - 14, -h + 14], [-h + 14, h - 14], [h - 14, h - 14]]) s += `<circle cx="${cx}" cy="${cy}" r="7" fill="none" stroke="#ddd" stroke-width="2" pointer-events="none"/>`;
+  s += `<rect class="conn" data-conn="${p.id}" x="-26" y="${cz - 14}" width="52" height="28" rx="4" fill="#f3f0e8" stroke="#9a968c" style="cursor:copy"><title>Đầu cắm: kéo tới một cổng trên shield</title></rect>`;
+  for (const [r, off] of MOD_PINS) {
+    s += `<text x="${off * K2}" y="${cz + 30}" fill="#ddd" font-size="11" font-weight="700" text-anchor="middle" pointer-events="none">${r}</text>`;
+    s += `<g class="pin" data-node="${p.id}:${r}"><circle cx="${off * K2}" cy="${cz}" r="10" fill="transparent"/><circle class="pd" cx="${off * K2}" cy="${cz}" r="5.5" fill="${ROLE_COLOR[r]}" stroke="#777"/><title>${partLabel(p)}: chân ${r}</title></g>`;
+  }
+  if (p.type === "led") {
+    const [col] = LED_COLORS[p.color];
+    s += `<circle id="glow-${p.id}" cx="0" cy="10" r="46" fill="${col}" opacity="0" pointer-events="none" filter="url(#blur)"/><circle id="lens-${p.id}" cx="0" cy="10" r="17" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-width="2" pointer-events="none"/>`;
+  } else if (p.type === "buzzer") {
+    s += `<circle cx="0" cy="10" r="30" fill="#0a0a0a" stroke="#333" pointer-events="none"/><circle cx="0" cy="10" r="5" fill="#333" pointer-events="none"/><g id="wave-${p.id}" opacity="0" pointer-events="none" stroke="#f2c230" stroke-width="3" fill="none"><path d="M38,-8 q10,18 0,36"/><path d="M48,-16 q16,26 0,52"/></g>`;
+  } else if (p.type === "button") {
+    s += `<rect x="-20" y="-10" width="40" height="40" rx="5" fill="#2b2b2b" stroke="#555" pointer-events="none"/><circle id="cap-${p.id}" data-press="${p.id}" cx="0" cy="10" r="14" fill="${p.pressed ? "#00a6ad" : "#cc1133"}" style="cursor:pointer"><title>Giữ chuột để nhấn nút</title></circle>`;
+  } else if (p.type === "pot") {
+    s += `<rect x="-24" y="-14" width="48" height="48" rx="4" fill="#1f6fd1" pointer-events="none"/><g id="knob-${p.id}" transform="rotate(${-135 + 270 * (p.value ?? 512) / 1023} 0 10)" pointer-events="none"><circle cx="0" cy="10" r="15" fill="#eee"/><rect x="-2" y="-4" width="4" height="12" fill="#333"/></g>`;
+  } else if (p.type === "light") {
+    s += `<circle cx="0" cy="10" r="15" fill="#e8b48a" stroke="#a66" pointer-events="none"/><path d="M-9,4 h6 v6 h6 v6 h6" stroke="#8a3b1f" stroke-width="2.4" fill="none" pointer-events="none"/>`;
+  }
+  s += `<text x="0" y="${h - 10}" fill="#e8e8e8" font-size="14" font-weight="700" text-anchor="middle" pointer-events="none">${esc(partLabel(p))}</text>`;
+  if (m) {
+    const col = m.lv === "err" ? "#c23a2e" : m.lv === "warn" ? "#d08b12" : "#1d8450", ch = m.lv === "ok" ? "✓" : "!";
+    const tip = m.lv === "ok" ? `Đúng: tín hiệu ở chân ${pinName(m.pin)}` : m.msgs.map(x => x[1]).join(" ");
+    s += `<g transform="translate(${h - 2},${-h + 2})"><circle r="13" fill="${col}" stroke="#fff" stroke-width="2"/><text y="5" fill="#fff" font-size="15" font-weight="800" text-anchor="middle" pointer-events="none">${ch}</text><title>${esc(tip)}</title></g>`;
+  }
+  return s + `</g>`;
+}
+const wireColorOf = w => w.color || ROLE_COLOR[w.a.split(":").pop()] || "#f2c230";
+function render2D() {
+  let s = `<defs><filter id="blur" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="10"/></filter></defs>` + BOARD_SVG + usbSVG();
+  for (const p of C.parts) s += partSVG(p);
+  for (const w of C.wires) {
+    const a = nodePos2(w.a), b = nodePos2(w.b); if (!a || !b) continue;
+    const d = wirePath(a, b), bad = ANA && ANA.badWires.has(w.id), on = sel && sel.kind === "wire" && (sel.id === w.id || (sel.cable && sel.cable === w.cable));
+    s += `<g class="wire" data-wire="${w.id}">`;
+    if (bad) s += `<path d="${d}" stroke="#ff4433" stroke-width="13" fill="none" opacity=".55"/>`;
+    if (on) s += `<path d="${d}" stroke="#ffd84d" stroke-width="12" fill="none" opacity=".7"/>`;
+    s += `<path d="${d}" stroke="#000" stroke-width="7" fill="none" opacity=".5"/><path d="${d}" stroke="${wireColorOf(w)}" stroke-width="4.5" fill="none"/>`;
+    s += `<path d="${d}" stroke="transparent" stroke-width="18" fill="none"/></g>`;
+  }
+  s += `<path id="ghost" d="" stroke="#ffd84d" stroke-width="3" stroke-dasharray="7 5" fill="none" pointer-events="none"/>`;
+  svg.innerHTML = s;
+  $("delBtn").hidden = !sel;
+}
+function hitAt(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (!el || !svg.contains(el)) return {};
+  const pin = el.closest("[data-node]"), conn = el.closest("[data-conn]"), port = el.closest("[data-port]"), body = el.closest("[data-part]");
+  return { node: pin && pin.dataset.node, conn: (conn && conn.dataset.conn) || (body && body.dataset.part), port: port && port.dataset.port };
+}
+svg.addEventListener("pointerdown", e => {
+  if (e.button > 0) return;
+  svg.focus({ preventScroll: true });
+  const t = e.target, pt = svgPt(e);
+  const pin = t.closest("[data-node]"), conn = t.closest("[data-conn]"), portEl = t.closest("[data-port]"), press = t.closest("[data-press]"), body = t.closest("[data-part]"), wire = t.closest("[data-wire]");
+  if (t.closest("[data-usbplug]")) { drag = { kind: "usb" }; setHint("Thả đầu cáp vào cổng USB-C ở cạnh trên bo mạch."); try { svg.setPointerCapture(e.pointerId); } catch (_) { } return; }
+  if (t.closest("[data-usb]")) { plugUSB(!powered); return; }
+  if (press) { const p = C.parts.find(q => q.id === press.dataset.press); p.pressed = true; drag = { kind: "press", p }; refreshInputs(); try { svg.setPointerCapture(e.pointerId); } catch (_) { } return; }
+  if (pin) { drag = { kind: "wire", from: pin.dataset.node, start: nodePos2(pin.dataset.node) }; svg.classList.add("drag-wire"); setHint("Thả vào một chân khác để nối dây."); }
+  else if (conn) { drag = { kind: "cable", fromPart: conn.dataset.conn, start: nodePos2(conn.dataset.conn + ":V") }; svg.classList.add("drag-cable"); setHint("Thả vào một cổng trên shield (D9, D10, A0...)."); }
+  else if (portEl) { drag = { kind: "cable", fromPort: portEl.dataset.port, start: nodePos2(`port:${portEl.dataset.port}:V`) }; svg.classList.add("drag-cable"); setHint("Thả vào đầu cắm trắng của một module."); }
+  else if (wire) { const w = C.wires.find(x => x.id === wire.dataset.wire); sel = { kind: "wire", id: w.id, cable: w.cable }; render2D(); return; }
+  else if (body) { const p = C.parts.find(q => q.id === body.dataset.part); sel = { kind: "part", id: p.id }; drag = { kind: "move", p, dx: pt.x - p.x, dy: pt.y - p.y, moved: false }; render2D(); }
+  else { if (sel) { sel = null; render2D(); } drag = { kind: "pan", x: e.clientX, y: e.clientY, vb: { ...vb } }; }
+  try { svg.setPointerCapture(e.pointerId); } catch (_) { }
+});
+svg.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const pt = svgPt(e);
+  if (drag.kind === "move") { drag.p.x = Math.round(pt.x - drag.dx); drag.p.y = Math.round(pt.y - drag.dy); drag.moved = true; render2D(); }
+  else if (drag.kind === "usb") { usbDragPt = { x: pt.x, y: pt.y }; render2D(); }
+  else if (drag.kind === "pan") { const k = vb.w / svg.clientWidth; vb.x = drag.vb.x - (e.clientX - drag.x) * k; vb.y = drag.vb.y - (e.clientY - drag.y) * k; setVB(); }
+  else if (drag.kind === "wire" || drag.kind === "cable") { const g = $("ghost"); if (g) g.setAttribute("d", wirePath(drag.start, pt)); }
+});
+function endDrag(e) {
+  if (!drag) return;
+  const d = drag; drag = null; svg.classList.remove("drag-wire", "drag-cable");
+  try { svg.releasePointerCapture(e.pointerId); } catch (_) { }
+  const g = $("ghost"); if (g) g.setAttribute("d", "");
+  if (d.kind === "press") { d.p.pressed = false; refreshInputs(); return; }
+  if (d.kind === "move") { if (d.moved) changed(); return; }
+  if (d.kind === "pan") return;
+  if (d.kind === "usb") { const pt = svgPt(e), near = Math.hypot(pt.x - USB_PORT.x, pt.y - USB_PORT.y) < 80; usbDragPt = near ? null : { x: pt.x, y: pt.y }; plugUSB(near); defaultHint(); return; }
+  defaultHint();
+  if (e.type === "pointercancel") return;
+  const h = hitAt(e);
+  if (d.kind === "wire") {
+    if (!h.node || h.node === d.from) return;
+    if (C.wires.some(w => (w.a === d.from && w.b === h.node) || (w.b === d.from && w.a === h.node))) { toast("Hai chân này đã có dây nối."); return; }
+    C.wires.push({ id: uid("w"), a: d.from, b: h.node, color: ROLE_COLOR[d.from.split(":").pop()] });
+    if (sim.running) toast("Mạch thật: rút cáp USB trước khi nối dây.");
+    changed(); return;
+  }
+  let part = d.fromPart, port = d.fromPort;
+  if (part) port = h.port || (h.node && h.node.startsWith("port:") ? h.node.split(":")[1] : null);
+  else part = h.conn || (h.node && !h.node.startsWith("port:") ? h.node.split(":")[0] : null);
+  if (!part || !port) return;
+  const P = PORT[port];
+  if (P.deco) { toast(`Cổng ${P.label} có 4 chân. Module này cắm vào cổng 3 chân (D hoặc A).`); return; }
+  if (P.power) { toast("POWER+ chỉ có 5V và GND, không có chân tín hiệu. Chọn cổng D hoặc A."); return; }
+  if (C.wires.some(w => w.cable && w.b.startsWith(`port:${port}:`))) { toast(`Cổng ${P.label} đã có cáp.`); return; }
+  if (C.wires.some(w => w.cable && w.a.startsWith(part + ":"))) { toast("Module này đã có cáp. Xoá cáp cũ trước."); return; }
+  const cid = uid("c");
+  for (const r of ["G", "V", "S"]) C.wires.push({ id: uid("w"), a: `${part}:${r}`, b: `port:${port}:${r}`, cable: cid });
+  if (sim.running) toast("Mạch thật: rút cáp USB trước khi cắm module.");
+  changed();
+}
+svg.addEventListener("pointerup", endDrag);
+svg.addEventListener("pointercancel", endDrag);
+svg.addEventListener("wheel", e => { e.preventDefault(); zoomAt(svgPt(e), e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
+function zoomAt(pt, f) { const w = Math.min(3000, Math.max(300, vb.w * f)), k = w / vb.w; vb.x = pt.x - (pt.x - vb.x) * k; vb.y = pt.y - (pt.y - vb.y) * k; vb.h *= k; vb.w = w; setVB(); }
+$("zin").onclick = () => zoomAt({ x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 }, 0.8);
+$("zout").onclick = () => zoomAt({ x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 }, 1.25);
+$("zfit").onclick = fit;
+function deleteSel() {
+  if (!sel) return;
+  if (sel.kind === "wire") C.wires = C.wires.filter(x => sel.cable ? x.cable !== sel.cable : x.id !== sel.id);
+  else { C.parts = C.parts.filter(p => p.id !== sel.id); C.wires = C.wires.filter(w => !w.a.startsWith(sel.id + ":") && !w.b.startsWith(sel.id + ":")); }
+  sel = null; changed();
+}
+$("delBtn").onclick = deleteSel;
+svg.addEventListener("keydown", e => { if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSel(); } if (e.key === "Escape") { sel = null; render2D(); } });
+
+// Khay linh kien
+const TILE_ICON = {
+  led: c => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><circle cx="20" cy="22" r="9" fill="${c}"/><rect x="12" y="5" width="16" height="6" rx="1.5" fill="#f3f0e8"/></svg>`,
+  buzzer: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><circle cx="20" cy="23" r="11" fill="#050505" stroke="#444"/><rect x="12" y="5" width="16" height="6" rx="1.5" fill="#f3f0e8"/></svg>`,
+  button: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><rect x="11" y="14" width="18" height="18" rx="3" fill="#333"/><circle cx="20" cy="23" r="6" fill="#cc1133"/><rect x="12" y="5" width="16" height="6" rx="1.5" fill="#f3f0e8"/></svg>`,
+  pot: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><rect x="10" y="13" width="20" height="20" rx="2" fill="#1f6fd1"/><circle cx="20" cy="23" r="7" fill="#eee"/><rect x="12" y="5" width="16" height="6" rx="1.5" fill="#f3f0e8"/></svg>`,
+  light: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><circle cx="20" cy="23" r="7" fill="#e8b48a"/><path d="M16,20 h3 v3 h3 v3 h3" stroke="#8a3b1f" stroke-width="1.6" fill="none"/><rect x="12" y="5" width="16" height="6" rx="1.5" fill="#f3f0e8"/></svg>`,
+};
+for (const it of TRAY) {
+  const b = document.createElement("button"); b.className = "tile"; b.type = "button";
+  const label = it.type === "led" ? "LED " + LED_COLORS[it.color][2] : TYPES[it.type].name;
+  b.innerHTML = TILE_ICON[it.type](it.color && LED_COLORS[it.color][0]) + `<span>${label}</span>`;
+  b.setAttribute("aria-label", "Thêm " + label);
+  b.addEventListener("pointerdown", e => {
+    e.preventDefault(); if (mode3d) setMode(false);
+    const p = { id: uid("m"), type: it.type, color: it.color, x: 0, y: 0, value: 512, pressed: false };
+    let added = false;
+    const inside = ev => { const r = svg.getBoundingClientRect(); return ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom; };
+    const mv = ev => { if (!inside(ev)) return; const pt = svgPt(ev); p.x = Math.round(pt.x); p.y = Math.round(pt.y + 40); if (!added) { C.parts.push(p); added = true; sel = { kind: "part", id: p.id }; } render2D(); };
+    const up = ev => {
+      window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up);
+      if (!added || !inside(ev)) {
+        if (!added) C.parts.push(p);
+        const n = C.parts.length; p.x = CX + (n % 2 ? 1 : -1) * 390; p.y = CY - 200 + ((n >> 1) % 3) * 210;
+        sel = { kind: "part", id: p.id };
+      }
+      changed();
+    };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+  });
+  $("tiles").appendChild(b);
+}
+
+/* =====================================================================
+   5. CANH 3D
+   ===================================================================== */
+const canvas = $("c3d"), bench = $("bench");
+let renderer = null, scene, camera, onLed3, dyn, look3 = {};
+const orbit = { theta: 0.5, phi: 0.95, r: 20, target: null };
+function init3D() {
+  if (renderer || !window.THREE) return !!renderer;
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputEncoding = THREE.sRGBEncoding;
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b1210); scene.fog = new THREE.Fog(0x0b1210, 30, 60);
+  camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120); orbit.target = new THREE.Vector3(0, 0.4, 0.4);
+  scene.add(new THREE.HemisphereLight(0xdfefff, 0x2a1c12, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-6, 14, 8); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 }); scene.add(sun);
+  const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.05, ...o });
+  const box = (w, h, d, m, x = 0, y = 0, z = 0, parent = scene) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; parent.add(b); return b; };
+  const matTex = tex(512, 512, (g, w, h) => { g.fillStyle = "#2f6552"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.10)"; for (let i = 0; i <= w; i += 16) { g.lineWidth = i % 80 ? 1 : 2; g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
+  matTex.wrapS = matTex.wrapT = THREE.RepeatWrapping; matTex.repeat.set(5, 5);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.9 }));
+  table.rotation.x = -Math.PI / 2; table.position.y = -0.5; table.receiveShadow = true; scene.add(table);
+  const SHIELD_Y = 1.05, TOP = SHIELD_Y + 0.08;
+  const pcbBlack = mat(0x15181a, { roughness: 0.45 }), white = mat(0xf1efe8, { roughness: 0.5 }), metal = mat(0xb8bec2, { metalness: 0.8, roughness: 0.3 });
+  box(BW, 0.16, BL, pcbBlack, 0, 0, 0);
+  for (const [x, z] of [[-2.3, -2.9], [2.3, -2.9], [-2.3, 2.9], [2.3, 2.9]]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.42, 12), metal); s.position.set(x, -0.29, z); scene.add(s); }
+  box(0.9, 0.32, 0.75, metal, -1.2, 0.24, -BL / 2 + 0.3);
+  box(0.9, 1.0, 1.3, mat(0x111111), 1.45, 0.58, -BL / 2 + 0.55);
+  for (const x of [-BW / 2 + 0.15, BW / 2 - 0.15]) box(0.25, 0.85, 5.4, mat(0x0c0c0c), x, 0.5, 0.2);
+  { const path = new THREE.CatmullRomCurve3([new THREE.Vector3(-1.2, 0.24, -BL / 2 - 0.2), new THREE.Vector3(-1.2, 0.24, -BL / 2 - 1.4), new THREE.Vector3(-1.6, -0.3, -BL / 2 - 4), new THREE.Vector3(-3, -0.4, -18)]);
+    box(0.8, 0.45, 1.3, mat(0xeeeeee), -1.2, 0.24, -BL / 2 - 0.75);
+    const m = new THREE.Mesh(new THREE.TubeGeometry(path, 40, 0.13, 10), mat(0xf3f3f3)); m.castShadow = true; scene.add(m); }
+  const shieldTex = tex(1066, 1372, (g, w, h) => {
+    g.fillStyle = "#121416"; g.fillRect(0, 0, w, h);
+    const sx = x => (x + BW / 2) / BW * w, sz = z => (z + BL / 2) / BL * h;
+    g.fillStyle = "#f2f2f2"; g.font = "800 64px 'Be Vietnam Pro', Arial"; g.textAlign = "center";
+    g.fillText("MakerEDU", w * 0.55, sz(-2.75)); g.font = "600 46px 'Be Vietnam Pro', Arial"; g.fillText("Shield", w * 0.55, sz(-2.75) + 52);
+    for (const p of PORTS) { g.font = "700 40px Arial"; g.fillStyle = "#fff"; g.textAlign = p.x < 0 ? "left" : "right"; g.fillText(p.label, p.x < 0 ? sx(p.x + 0.52) : sx(p.x - 0.52), sz(p.z) + 14); }
+  });
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(BW, 0.16, BL), [pcbBlack, pcbBlack, new THREE.MeshStandardMaterial({ map: shieldTex, roughness: 0.5 }), pcbBlack, pcbBlack, pcbBlack]);
+  shield.position.y = SHIELD_Y; shield.castShadow = shield.receiveShadow = true; scene.add(shield);
+  box(1.0, 0.55, 0.65, mat(0x1d9a4b), 0.35, TOP + 0.27, -BL / 2 + 0.45);
+  box(0.42, 0.22, 0.42, mat(0x2b2b2b), -2.05, TOP + 0.11, -2.75);
+  onLed3 = box(0.18, 0.1, 0.12, new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0xff2a1a, emissiveIntensity: 0 }), -2.05, TOP + 0.05, -2.1);
+  for (const p of PORTS) {
+    box(0.84, 0.5, 0.5, p.deco ? mat(0xcfcac0) : white, p.x, TOP + 0.25, p.z);
+    const pins = p.deco ? Array.from({ length: p.deco }, (_, k) => -0.33 + k * 0.22) : portPins(p).map(r => r[1]);
+    for (const o of pins) box(0.1, 0.06, 0.1, mat(0x7b6a3a, { metalness: 0.6 }), p.x + o, TOP + 0.5, p.z);
+  }
+  init3D.mat = mat; init3D.box = box; init3D.pcbBlack = pcbBlack; init3D.white = white;
+  init3D.glowTex = tex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.25, "rgba(255,255,255,.55)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+  dyn = new THREE.Group(); scene.add(dyn);
+  const pts = new Map(); let lastDist = 0;
+  canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
+  canvas.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return; const [px, py] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) { orbit.theta -= (e.clientX - px) * 0.008; orbit.phi = Math.min(1.45, Math.max(0.12, orbit.phi - (e.clientY - py) * 0.006)); }
+    else if (pts.size === 2) { const [p, q] = [...pts.values()]; const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (lastDist) orbit.r = Math.min(40, Math.max(7, orbit.r * lastDist / d)); lastDist = d; }
+  });
+  const up = e => { pts.delete(e.pointerId); lastDist = 0; };
+  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("wheel", e => { e.preventDefault(); orbit.r = Math.min(40, Math.max(7, orbit.r * (1 + Math.sign(e.deltaY) * 0.08))); }, { passive: false });
+  return true;
+}
+function tex(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
+const modTexCache = {};
+function moduleTex(name) {
+  return modTexCache[name] || (modTexCache[name] = tex(256, 256, (g, w, h) => {
+    g.fillStyle = "#131517"; g.fillRect(0, 0, w, h); g.fillStyle = "#e8e8e8"; g.textAlign = "center";
+    g.font = "700 22px Arial"; g.fillText(name, w / 2, 232); g.font = "700 18px Arial"; g.fillText("G", 105, 76); g.fillText("V", 128, 76); g.fillText("S", 151, 76);
+    g.strokeStyle = "#e8e8e8"; g.lineWidth = 3; for (const [x, y] of [[26, 26], [230, 26], [26, 230], [230, 230]]) { g.beginPath(); g.arc(x, y, 15, 0, Math.PI * 2); g.stroke(); }
+  }));
+}
+function build3D() {
+  if (!init3D()) return;
+  const { mat, box, pcbBlack, white, glowTex } = init3D;
+  scene.remove(dyn); dyn.traverse(o => { if (o.geometry) o.geometry.dispose(); }); dyn = new THREE.Group(); scene.add(dyn); look3 = {};
+  for (const p of C.parts) {
+    const grp = new THREE.Group(); grp.position.set((p.x - CX) / K2, -0.42, (p.y - CY) / K2); dyn.add(grp);
+    const pcb = new THREE.Mesh(new THREE.BoxGeometry(MOD, 0.16, MOD), [pcbBlack, pcbBlack, new THREE.MeshStandardMaterial({ map: moduleTex(partLabel(p)), roughness: 0.5 }), pcbBlack, pcbBlack, pcbBlack]); pcb.castShadow = pcb.receiveShadow = true; grp.add(pcb);
+    box(0.84, 0.5, 0.5, white, 0, 0.33, CONN_Z, grp);
+    const L = {};
+    if (p.type === "led") {
+      const c = LED_COLORS[p.color][1];
+      L.lens = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0, transparent: true, opacity: 0.88, roughness: 0.2 });
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.45, 24), L.lens); b.position.set(0, 0.3, 0.15); grp.add(b);
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.26, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), L.lens); d.position.set(0, 0.52, 0.15); grp.add(d);
+      L.light = new THREE.PointLight(c, 0, 5, 2); L.light.position.set(0, 0.8, 0.15); grp.add(L.light);
+      L.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      L.halo.position.set(0, 0.55, 0.15); L.halo.scale.set(2.2, 2.2, 1); grp.add(L.halo);
+    } else if (p.type === "buzzer") {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.55, 28), mat(0x0a0a0a, { roughness: 0.3 })); m.position.set(0, 0.36, 0.15); m.castShadow = true; grp.add(m);
+      L.ring = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xf2c230, emissiveIntensity: 0 });
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 8, 32), L.ring); r.rotation.x = Math.PI / 2; r.position.set(0, 0.62, 0.15); grp.add(r);
+    } else if (p.type === "button") {
+      box(0.7, 0.3, 0.7, mat(0x2b2b2b), 0, 0.23, 0.15, grp);
+      L.cap = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.2, 20), mat(0xcc0033)); L.cap.position.set(0, 0.47, 0.15); grp.add(L.cap);
+    } else if (p.type === "pot") {
+      box(0.8, 0.35, 0.8, mat(0x1f6fd1), 0, 0.25, 0.15, grp);
+      L.knob = new THREE.Group(); L.knob.position.set(0, 0.55, 0.15); grp.add(L.knob);
+      L.knob.add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.3, 20), mat(0xeeeeee))); box(0.06, 0.32, 0.2, mat(0x333333), 0, 0.01, -0.12, L.knob);
+    } else if (p.type === "light") {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.12, 20), mat(0xe8b48a)); m.position.set(0, 0.16, 0.15); grp.add(m);
+    }
+    look3[p.id] = L;
+  }
+  for (const w of C.wires) {
+    const a = nodePos3(w.a), b = nodePos3(w.b); if (!a || !b) continue;
+    const A = new THREE.Vector3(a.x, a.y, a.z), B = new THREE.Vector3(b.x, b.y, b.z), lift = 1.2 + A.distanceTo(B) * 0.18;
+    const pts = [A, A.clone().add(new THREE.Vector3(0, lift * 0.6, 0)), A.clone().lerp(B, 0.5).add(new THREE.Vector3(0, lift, 0)), B.clone().add(new THREE.Vector3(0, lift * 0.6, 0)), B];
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.055, 8), mat(new THREE.Color(wireColorOf(w)), { roughness: 0.4, emissive: ANA && ANA.badWires.has(w.id) ? 0x771111 : 0x000000 }));
+    tube.castShadow = true; dyn.add(tube);
+  }
+  for (const cid of new Set(C.wires.filter(w => w.cable).map(w => w.cable))) { const w = C.wires.find(x => x.cable === cid); const b = nodePos3(`port:${w.b.split(":")[1]}:V`); box(0.78, 0.36, 0.44, white, b.x, b.y + 0.16, b.z, dyn); }
+}
+function placeCam() { const { theta, phi, r, target } = orbit; camera.position.set(target.x + r * Math.sin(phi) * Math.sin(theta), target.y + r * Math.cos(phi), target.z + r * Math.sin(phi) * Math.cos(theta)); camera.lookAt(target); }
+function resize() { if (!renderer) return; const w = bench.clientWidth, h = bench.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(() => resize()).observe(bench);
+let mode3d = false;
+function setMode(is3d) {
+  if (is3d && !window.THREE) { toast("Không tải được thư viện 3D. Dùng chế độ 2D."); return; }
+  mode3d = is3d; $("v2d").setAttribute("aria-pressed", !is3d); $("v3d").setAttribute("aria-pressed", is3d);
+  svg.hidden = is3d; canvas.hidden = !is3d; $("zoomBox").hidden = is3d; $("delBtn").hidden = is3d || !sel;
+  defaultHint();
+  if (is3d) { build3D(); resize(); }
+}
+$("v2d").onclick = () => setMode(false); $("v3d").onclick = () => setMode(true);
+
+/* =====================================================================
+   6. BAI TAP, CHUONG TRINH MAU
+   ===================================================================== */
+const CODE = {
+blink: `// Đèn LED ở chân D9 sáng 1 giây, tắt 1 giây.
+void setup() {
+  pinMode(9, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(9, HIGH);
+  delay(1000);
+  digitalWrite(9, LOW);
+  delay(1000);
+}
+`,
+disco: `// LED disco: đèn D9 và D10 sáng luân phiên.
+void setup() {
+  pinMode(9, OUTPUT);
+  pinMode(10, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(9, HIGH);
+  digitalWrite(10, LOW);
+  delay(300);
+  digitalWrite(9, LOW);
+  digitalWrite(10, HIGH);
+  delay(300);
+}
+`,
+mang: `// Ba đèn D9, D10, D11 lần lượt sáng (dùng mảng và hàm).
+int leds[] = {9, 10, 11};
+
+void nhay(int chan, int thoiGian) {
+  digitalWrite(chan, HIGH);
+  delay(thoiGian);
+  digitalWrite(chan, LOW);
+}
+
+void setup() {
+  for (int i = 0; i < 3; i++) {
+    pinMode(leds[i], OUTPUT);
+  }
+}
+
+void loop() {
+  for (int i = 0; i < 3; i++) {
+    nhay(leds[i], 400);
+  }
+}
+`,
+nut: `// Giữ nút nhấn (D12) thì đèn D9 sáng.
+void setup() {
+  pinMode(12, INPUT);
+  pinMode(9, OUTPUT);
+}
+
+void loop() {
+  int buttonState = digitalRead(12);
+  if (buttonState == HIGH) {
+    digitalWrite(9, HIGH);
+  } else {
+    digitalWrite(9, LOW);
+  }
+}
+`,
+bientro: `// Vặn biến trở (A2) để chỉnh độ sáng đèn D9.
+void setup() {
+  pinMode(9, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int pRawValue = analogRead(A2);
+  int pValue = map(pRawValue, 0, 1023, 0, 255);
+  analogWrite(9, pValue);
+  Serial.println(pRawValue);
+  delay(100);
+}
+`,
+anhsang: `// Phòng tối thì bật đèn D9 (cảm biến ánh sáng ở A1).
+void setup() {
+  pinMode(9, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int lightValue = analogRead(A1);
+  Serial.print("Anh sang: ");
+  Serial.println(lightValue);
+  if (lightValue < 300) {
+    digitalWrite(9, HIGH);
+  } else {
+    digitalWrite(9, LOW);
+  }
+  delay(200);
+}
+`,
+coi: `// Còi (D11) kêu 3 tiếng, mỗi tiếng cao hơn tiếng trước.
+void setup() {
+  pinMode(11, OUTPUT);
+}
+
+void loop() {
+  for (int i = 1; i <= 3; i++) {
+    tone(11, 400 * i);
+    delay(200);
+    noTone(11);
+    delay(150);
+  }
+  delay(2000);
+}
+`,
+dem: `// Đếm số lần nhấn nút (D12), in ra Serial Monitor.
+int soLan = 0;
+int truoc = LOW;
+
+void setup() {
+  pinMode(12, INPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int bayGio = digitalRead(12);
+  if (bayGio == HIGH && truoc == LOW) {
+    soLan++;
+    Serial.print("So lan nhan: ");
+    Serial.println(soLan);
+  }
+  truoc = bayGio;
+  delay(20);
+}
+`,
+thieu: `// Chương trình này có lỗi. Bấm Nạp để xem thông báo.
+void setup() {
+  pinMode(9, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(9, HIGH)
+  delay(1000);
+  digitalwrite(9, LOW);
+  delay(1000);
+}
+`};
+const SAMPLE_NAMES = { blink: "Mẫu: Blink D9", disco: "Mẫu: LED disco", mang: "Mẫu: 3 đèn chạy (mảng, hàm)", nut: "Mẫu: nút nhấn bật đèn", dem: "Mẫu: đếm số lần nhấn", bientro: "Mẫu: biến trở chỉnh sáng", anhsang: "Mẫu: đèn tự bật khi tối", coi: "Mẫu: còi kêu tone", thieu: "Mẫu: code có lỗi" };
+$("sample").innerHTML = `<option value="">Mở chương trình mẫu…</option>` + Object.entries(SAMPLE_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+
+const P = (id, type, x, y, o = {}) => ({ id, type, x, y, color: "red", value: 512, pressed: false, ...o });
+const cable = (part, port) => ["G", "V", "S"].map(r => ({ id: uid("w"), a: `${part}:${r}`, b: `port:${port}:${r}`, cable: "c-" + part }));
+const W_ = (a, b, color) => ({ id: uid("w"), a, b, color });
+const need = (id, pin, label) => ({ text: `${label} cắm đúng ở ${pinName(pin)}`, ok: a => a.mods[id] && a.mods[id].ok && a.mods[id].pin === pin });
+const safe = { text: "Không chập mạch, không cắm ngược", ok: a => !a.short && !a.issues.some(i => i.lv === "err") };
+const ran = { text: "Chương trình đang chạy trên mạch", ok: () => sim.running && powered };
+const PRESETS = {
+  b1: { title: "Lắp mạch Blink", text: "Kéo đầu cắm trắng của LED đỏ tới cổng D9. Sau đó viết code và nạp.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 40)], wires: [] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
+  b2: { title: "Nối bằng dây rời", text: "Nối 3 dây từ LED tới cổng D9: G với G, V với V, S với S.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY + 80)], wires: [] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
+  b3: { title: "Tìm lỗi: đèn không sáng", text: "Bạn Nam nối dây nhưng đèn không sáng. Tìm dây sai, xoá rồi nối lại.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY + 60)], wires: [W_("L1:G", "port:D9:V", "#1c1c1c"), W_("L1:V", "port:D9:G", "#e5362f"), W_("L1:S", "port:D9:S", "#f2c230")] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
+  b4: { title: "Tìm lỗi: mạch mất điện", text: "Mạch bị chập nên mất điện. Tìm dây nối V với G rồi xoá.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9"), W_("port:PWR:V", "port:A3:G", "#3b8bff")] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
+  b5: { title: "LED disco", text: "Cắm LED đỏ vào D9, LED xanh vào D10. Nạp chương trình LED disco.", code: "disco", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 140), P("L2", "led", CX + 380, CY + 130, { color: "green" })], wires: [] }), goals: [need("L1", 9, "LED đỏ"), need("L2", 10, "LED xanh"), safe, ran] },
+  b6: { title: "Nút nhấn bật đèn", text: "Cắm nút nhấn vào D12, LED vào D9. Nạp code rồi giữ nút để bật đèn.", code: "nut", build: () => ({ parts: [P("B1", "button", CX - 390, CY + 60), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("B1", 12, "Nút nhấn"), need("L1", 9, "LED"), safe, ran] },
+  b7: { title: "Biến trở chỉnh độ sáng", text: "Cắm biến trở vào A2, LED vào D9. Nạp code, kéo thanh trượt và xem Serial Monitor.", code: "bientro", build: () => ({ parts: [P("R1", "pot", CX - 390, CY + 60), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("R1", 16, "Biến trở"), need("L1", 9, "LED"), safe, ran] },
+  b8: { title: "Đèn tự bật khi tối", text: "Cắm cảm biến ánh sáng vào A1, LED vào D9. Kéo thanh độ sáng xuống thấp để thử.", code: "anhsang", build: () => ({ parts: [P("S1", "light", CX - 390, CY - 40), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("S1", 15, "Cảm biến"), need("L1", 9, "LED"), safe, ran] },
+  b9: { title: "Còi báo", text: "Cắm còi vào D11. Nạp chương trình và nghe còi kêu.", code: "coi", build: () => ({ parts: [P("Z1", "buzzer", CX + 380, CY + 60)], wires: [] }), goals: [need("Z1", 11, "Còi"), safe, ran] },
+  free: { title: "Tự do", text: "Lắp mạch tuỳ ý, viết code và chạy thử.", code: "blink", build: () => ({ parts: [], wires: [] }), goals: [safe, ran] },
+};
+const PRESET_NAMES = { b1: "1. Lắp mạch Blink", b2: "2. Nối bằng dây rời", b3: "3. Tìm lỗi: đèn không sáng", b4: "4. Tìm lỗi: mạch mất điện", b5: "5. LED disco", b6: "6. Nút nhấn bật đèn", b7: "7. Biến trở chỉnh độ sáng", b8: "8. Đèn tự bật khi tối", b9: "9. Còi báo", free: "Tự do" };
+$("preset").innerHTML = Object.entries(PRESET_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+let presetKey = "b1";
+function loadPreset(k) {
+  presetKey = k; const pr = PRESETS[k]; C = pr.build(); sel = null;
+  ta.value = CODE[pr.code]; $("sample").value = ""; errLines.clear(); compiled = null; $("compileMsg").innerHTML = "";
+  sim.P = null; stopSim(); setPowered(false); showTask(); changed(); fit(); goStep(1);
+}
+function showTask() { const pr = PRESETS[presetKey]; $("taskTitle").textContent = pr.title; $("taskText").textContent = pr.text; $("preset").value = presetKey; }
+$("preset").addEventListener("change", e => loadPreset(e.target.value));
+
+/* =====================================================================
+   7. BA BUOC, KIEM TRA, DIEU KHIEN
+   ===================================================================== */
+let step = 1;
+function goStep(n) {
+  step = n;
+  for (const i of [1, 2, 3, 4]) { $("p" + i).hidden = i !== n; $("s" + i).toggleAttribute("aria-current", false); }
+  $("s" + n).setAttribute("aria-current", "step");
+  if (n === 3) { renderCodeview(); updateRunPanel(); }
+  if (n === 2) renderGutter();
+  if (n === 4) renderSubmitCheck();
+  defaultHint(); save();
+}
+document.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => goStep(+b.dataset.step)));
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goStep(+b.dataset.go)));
+function setHint(t) { $("hint").textContent = t; $("hint").hidden = !t; }
+function defaultHint() {
+  if (mode3d) return setHint("Kéo để xoay, cuộn để phóng to. Sửa mạch ở chế độ 2D.");
+  if (step !== 1) return setHint("");
+  if (!C.parts.length) return setHint("Kéo một module từ bảng bên phải vào bàn.");
+  if (!C.wires.length) return setHint("Kéo đầu cắm trắng của module tới một cổng trên shield.");
+  setHint("");
+}
+function renderGoals() {
+  const pr = PRESETS[presetKey];
+  const html = pr.goals.map(g => { const ok = ANA && g.ok(ANA); return `<li><span class="mark ${ok ? "ok" : ""}">${ok ? "✓" : ""}</span><span>${esc(g.text)}</span></li>`; }).join("");
+  if ($("goals").innerHTML !== html) $("goals").innerHTML = html;
+  const done1 = pr.goals.filter(g => g !== ran).every(g => g.ok(ANA));
+  $("s1").classList.toggle("done", done1); $("s2").classList.toggle("done", !!compiled); $("s3").classList.toggle("done", ran.ok());
+}
+function renderIssues() {
+  const list = ANA.issues.filter(i => i.lv !== "ok").sort((a, b) => (a.lv === "err" ? 0 : 1) - (b.lv === "err" ? 0 : 1));
+  $("issuesBox").hidden = !list.length;
+  const shown = list.slice(0, 3);
+  $("issues").innerHTML = shown.map(i => `<div class="issue ${i.lv}"><b>${i.lv === "err" ? "Lỗi" : "Chưa xong"} · ${esc(i.head)}</b>${esc(i.msg)}</div>`).join("") + (list.length > 3 ? `<p class="small" style="margin:0">Còn ${list.length - 3} mục khác. Sửa các mục trên trước.</p>` : "");
+}
+let errLines = new Set(), compiled = null;
+function changed() {
+  ANA = analyze(); render2D(); if (mode3d) build3D();
+  renderIssues(); renderGoals(); refreshInputs(); updateHud(); defaultHint();
+  if (ANA.short && powered) cutPower("Chập mạch: shield ngắt điện để bảo vệ máy tính. Sửa dây rồi nạp lại.");
+  save();
+}
+function refreshInputs() {
+  const ins = C.parts.filter(p => TYPES[p.type].inp);
+  $("ctrlBox").hidden = !ins.length;
+  const want = ins.map(p => p.id + p.type).join();
+  if ($("ctrl").dataset.k !== want) {
+    $("ctrl").dataset.k = want;
+    $("ctrl").innerHTML = ins.map(p => p.type === "button"
+      ? `<div class="it"><span>${esc(partLabel(p))}</span><button type="button" class="hold" data-hold="${p.id}">Giữ để nhấn</button></div>`
+      : `<div class="it"><label for="sl-${p.id}">${esc(partLabel(p))}${p.type === "light" ? ": độ sáng phòng" : ": vặn núm"}</label><span class="small mono" id="val-${p.id}"></span><input type="range" id="sl-${p.id}" min="0" max="1023" value="${p.value}" data-slide="${p.id}"></div>`).join("");
+  }
+  for (const p of ins) {
+    if (p.type === "button") { const b = document.querySelector(`[data-hold="${p.id}"]`); if (b) { b.classList.toggle("down", !!p.pressed); b.textContent = p.pressed ? "Đang nhấn" : "Giữ để nhấn"; } const cap = $("cap-" + p.id); if (cap) cap.setAttribute("fill", p.pressed ? "#00a6ad" : "#cc1133"); }
+    else { const v = $("val-" + p.id); if (v) v.textContent = `${vn(p.value / 1023 * 5)} V`; const kn = $("knob-" + p.id); if (kn) kn.setAttribute("transform", `rotate(${-135 + 270 * p.value / 1023} 0 10)`); }
+  }
+}
+$("ctrl").addEventListener("pointerdown", e => { const b = e.target.closest("[data-hold]"); if (!b) return; C.parts.find(q => q.id === b.dataset.hold).pressed = true; b.setPointerCapture(e.pointerId); refreshInputs(); });
+const release = e => { const b = e.target.closest("[data-hold]"); if (!b) return; const p = C.parts.find(q => q.id === b.dataset.hold); if (p) { p.pressed = false; refreshInputs(); } };
+$("ctrl").addEventListener("pointerup", release); $("ctrl").addEventListener("pointercancel", release);
+$("ctrl").addEventListener("input", e => { const s = e.target.closest("[data-slide]"); if (!s) return; C.parts.find(q => q.id === s.dataset.slide).value = +s.value; refreshInputs(); save(); });
+
+/* ---------- Editor va nap ---------- */
+const ta = $("code"), gutter = $("gutter");
+function renderGutter() { const n = ta.value.split("\n").length; let h = ""; for (let i = 1; i <= n; i++) h += `<div class="${errLines.has(i) ? "err" : ""}">${i}</div>`; gutter.innerHTML = h; gutter.scrollTop = ta.scrollTop; }
+ta.addEventListener("scroll", () => { gutter.scrollTop = ta.scrollTop; });
+ta.addEventListener("input", () => { errLines.clear(); compiled = null; renderGutter(); renderGoals(); save(); if (sim.running) $("compileMsg").innerHTML = `<p class="small" style="margin:0">Code đã sửa. Bấm Nạp để mạch chạy code mới.</p>`; });
+ta.addEventListener("keydown", e => { if (e.key === "Tab") { e.preventDefault(); ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); } });
+$("sample").addEventListener("change", e => { if (!e.target.value) return; ta.value = CODE[e.target.value]; e.target.value = ""; ta.dispatchEvent(new Event("input")); });
+let powered = false, busy = false;
+function setPowered(v) { powered = v; $("power").textContent = $("usbBtn").textContent = v ? "Rút cáp USB" : "Cắm cáp USB"; updateHud(); render2D(); }
+function plugUSB(on) {
+  if (on === powered) { render2D(); return; }
+  if (on) {
+    if (ANA && ANA.short) { setPowered(false); toast("Mạch đang chập 5V với GND. Sửa dây trước khi cắm USB.", true); return; }
+    setPowered(true); $("runMsg").innerHTML = "";
+    if (compiled) { sim.P = compiled; sim.reset(); sim.running = true; hist.length = 0; toast("Đã cắm USB: mạch chạy chương trình đã nạp."); }
+    else toast("Đã cắm USB: bo mạch có điện. Sang bước 2 để nạp chương trình.");
+  } else { setPowered(false); stopSim(); toast("Đã rút cáp USB: mạch tắt."); }
+  renderGoals(); updateRunPanel();
+}
+function stopSim() { sim.running = false; for (const p of C.parts) p.b = 0; updateHud(); }
+function cutPower(msg) { setPowered(false); stopSim(); toast(msg, true); $("runMsg").innerHTML = `<div class="issue err"><b>Mất điện</b>${esc(msg)}</div>`; renderGoals(); }
+function stopWithError(e) {
+  sim.running = false; for (const p of C.parts) p.b = 0;
+  $("runMsg").innerHTML = `<div class="issue err"><b>Mạch dừng ở dòng ${e.line}</b>${esc(e.msg.charAt(0).toUpperCase() + e.msg.slice(1))}</div>`;
+  renderCodeview(); markCur(e.line); toast("Mạch dừng: " + e.msg, true); updateHud(); renderGoals();
+}
+$("upload").addEventListener("click", () => {
+  if (busy) return;
+  const r = compile(ta.value);
+  errLines = new Set(r.errors.map(e => friendly(e, ta.value).line).filter(Boolean)); renderGutter();
+  if (r.errors.length) {
+    compiled = null; const f = friendly(r.errors[0], ta.value);
+    const raw = r.errors.slice(0, 5).map(e => `sketch.ino:${e.line ? e.line + ":" + e.col + ": " : " "}error: ${e.msg}` + (e.note ? `\nsketch.ino:${e.line}:${e.col}: note: ${e.note}` : "")).join("\n");
+    $("compileMsg").innerHTML = `<div class="errbox"><span class="big">Chưa nạp được.</span><span>${esc(f.text)}</span>${r.errors.length > 1 ? `<span class="small">Còn ${r.errors.length - 1} lỗi khác. Sửa lỗi này rồi nạp lại.</span>` : ""}<details><summary>Thông báo gốc của Arduino IDE</summary><pre>${esc(raw)}\nCompilation error: exit status 1</pre></details></div>`;
+    if (f.line) { const lines = ta.value.split("\n"); const start = lines.slice(0, f.line - 1).join("\n").length + (f.line > 1 ? 1 : 0); ta.focus(); ta.setSelectionRange(start, start + (lines[f.line - 1] || "").length); ta.scrollTop = Math.max(0, (f.line - 4) * 21); }
+    renderGoals(); return;
+  }
+  if (ANA.short) { $("compileMsg").innerHTML = `<div class="errbox"><span class="big">Không nạp được: mạch đang chập.</span><span>Quay lại bước 1, xoá dây nối 5V với GND.</span></div>`; return; }
+  busy = true; $("upload").disabled = true; $("upload").textContent = "Đang nạp…";
+  $("compileMsg").innerHTML = `<div class="okbox">Biên dịch xong. Đang nạp lên Vietduino Uno…</div>`;
+  setPowered(true);
+  setTimeout(() => {
+    busy = false; $("upload").disabled = false; $("upload").textContent = "Nạp chương trình";
+    compiled = r.P; sim.P = r.P; serBuf.length = 0; serBuf.push(""); serDirty = true; hist.length = 0; sim.reset(); sim.running = true;
+    $("compileMsg").innerHTML = `<div class="okbox">Đã nạp xong (Done uploading).</div>`;
+    $("runMsg").innerHTML = ""; renderGoals(); goStep(3);
+  }, 700);
+});
+$("reset").addEventListener("click", () => { if (!compiled || !powered) { toast("Nạp chương trình trước đã."); return; } sim.P = compiled; sim.reset(); sim.running = true; hist.length = 0; serialWrite("\n"); $("runMsg").innerHTML = ""; updateHud(); });
+$("power").onclick = $("usbBtn").onclick = () => plugUSB(!powered);
+$("speed").addEventListener("change", e => { sim.speed = +e.target.value; updateRunPanel(); });
+$("stepBtn").addEventListener("click", () => { sim.stepOnce(); });
+function updateRunPanel() {
+  $("stepBtn").hidden = sim.speed !== 0;
+  $("cvTitle").textContent = sim.speed === 0 ? "Dòng vừa chạy (bấm Chạy dòng tiếp)" : "Dòng đang chạy";
+  if (!compiled && step === 3) $("runMsg").innerHTML = `<div class="issue warn"><b>Chưa có chương trình</b>Sang bước 2 và bấm Nạp chương trình.</div>`;
+}
+function updateHud() {
+  let h = `<span class="chip ${powered ? "on" : ""}">${powered ? "Có điện qua USB" : "Chưa cắm USB"}</span>`;
+  if (ANA && ANA.short) h += `<span class="chip bad">Chập mạch</span>`;
+  $("hud").innerHTML = h;
+}
+let toastTimer = 0;
+function toast(msg, bad) { const t = $("toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : ""); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 4200); }
+
+/* ---------- Bang chay thu ---------- */
+let cvLines = [], curShown = 0;
+function renderCodeview() {
+  const src = (compiled ? ta.value : ta.value).split("\n");
+  $("codeview").innerHTML = src.map((l, i) => `<div data-l="${i + 1}"><span>${i + 1}</span><span>${esc(l) || " "}</span></div>`).join("");
+  cvLines = [...$("codeview").children]; curShown = 0;
+}
+function markCur(n) {
+  if (n === curShown) return;
+  if (cvLines[curShown - 1]) cvLines[curShown - 1].classList.remove("cur");
+  curShown = n; const el = cvLines[n - 1];
+  if (el) { el.classList.add("cur"); const cv = $("codeview"); if (el.offsetTop < cv.scrollTop || el.offsetTop > cv.scrollTop + cv.clientHeight - 24) cv.scrollTop = el.offsetTop - 60; }
+}
+function fmtVal(r) {
+  if (r.arr) return "{" + r.arr.slice(0, 8).map(v => fmtVal({ v, ty: r.ty })).join(", ") + (r.arr.length > 8 ? ", …" : "") + "}";
+  if (typeof r.v === "string") return `"${r.v}"`;
+  return /float|double/.test(r.ty) ? String(+r.v.toFixed(2)).replace(".", ",") : String(r.v);
+}
+function renderVars() {
+  const out = [], seen = new Set();
+  for (let e = sim.env; e; e = e.up) for (const [k, r] of e.vars) { if (seen.has(k)) continue; seen.add(k); out.push(`<span>${esc(k)} = <b>${esc(fmtVal(r))}</b></span>`); }
+  $("varsBox").hidden = !out.length;
+  const html = out.slice(0, 14).join("");
+  if ($("vars").innerHTML !== html) $("vars").innerHTML = html;
+}
+function renderNotes() {
+  if (!sim.running || $("runMsg").querySelector(".err")) return;
+  const msgs = [];
+  for (const n of sim.notes) {
+    const [k, p] = n.split(":");
+    if (k === "noOutput") msgs.push(`Chân ${pinName(+p)} chưa có pinMode(${p}, OUTPUT) nên đèn chỉ sáng rất mờ.`);
+    if (k === "noPwm") msgs.push(`Chân ${pinName(+p)} không chỉnh được độ sáng. analogWrite chỉ chỉnh được ở chân 3, 5, 6, 9, 10, 11.`);
+    if (k === "float") msgs.push(`Chân ${pinName(+p)} chưa nối module có nguồn nên giá trị đọc được nhảy lung tung.`);
+    if (k === "serialOff") msgs.push("Có Serial.print nhưng thiếu Serial.begin(9600) trong setup().");
+  }
+  for (const part of C.parts) { const m = ANA.mods[part.id]; if (m && m.ok && TYPES[part.type].out && !sim.pins[m.pin].mode && !sim.pins[m.pin].tone && sim.vt > 300000) msgs.push(`${partLabel(part)} cắm ở ${pinName(m.pin)} nhưng code chưa điều khiển chân ${m.pin}.`); }
+  const html = msgs.slice(0, 2).map(m => `<div class="issue warn"><b>Lưu ý</b>${esc(m)}</div>`).join("");
+  if ($("runMsg").innerHTML !== html) $("runMsg").innerHTML = html;
+}
+const serBuf = [""]; let serDirty = false;
+function serialWrite(s) { const last = serBuf.pop(); serBuf.push(...(last + s).split("\n")); while (serBuf.length > 300) serBuf.shift(); serDirty = true; }
+
+/* ---------- Am thanh coi ---------- */
+let actx = null, osc = null, gain = null, soundOk = false;
+window.addEventListener("pointerdown", () => { soundOk = true; }, { once: true });
+function beep(on, freq) {
+  if (on && !actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); osc = actx.createOscillator(); gain = actx.createGain(); osc.type = "square"; gain.gain.value = 0; osc.connect(gain).connect(actx.destination); osc.start(); } catch (_) { return; } }
+  if (!gain) return;
+  if (on) osc.frequency.setTargetAtTime(freq, actx.currentTime, 0.005);
+  gain.gain.setTargetAtTime(on ? 0.035 : 0, actx.currentTime, 0.01);
+}
+
+/* ---------- Bieu do muc dien ---------- */
+const scope = $("scope"), sg = scope.getContext("2d"), hist = [];
+function drawScope() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = scope.clientWidth, H = scope.clientHeight; if (!W) return;
+  if (scope.width !== Math.round(W * dpr)) { scope.width = Math.round(W * dpr); scope.height = Math.round(H * dpr); }
+  sg.setTransform(dpr, 0, 0, dpr, 0, 0); sg.clearRect(0, 0, W, H);
+  const cs = getComputedStyle(document.documentElement), muted = cs.getPropertyValue("--muted").trim(), line = cs.getPropertyValue("--line").trim();
+  const rows = C.parts.filter(p => TYPES[p.type].out && ANA.mods[p.id] && ANA.mods[p.id].pin !== null);
+  const span = 5000, now = sim.vt / 1000, x0 = 40, rowH = (H - 16) / Math.max(1, rows.length);
+  sg.font = "11px 'JetBrains Mono', Consolas, monospace";
+  for (let s = 0; s <= 5; s++) { const x = x0 + (W - x0 - 8) * s / 5, sec = (now - span) / 1000 + s; sg.fillStyle = line; sg.fillRect(x, 0, 1, H - 14); if (sec >= 0) { sg.fillStyle = muted; sg.fillText(vn(sec) + "s", x - 12, H - 3); } }
+  rows.forEach((p, k) => {
+    const y0 = 4 + k * rowH, hgt = rowH - 6, pin = ANA.mods[p.id].pin, col = p.type === "led" ? LED_COLORS[p.color][0] : "#d39b00";
+    sg.fillStyle = muted; sg.fillText(pinName(pin), 6, y0 + hgt / 2 + 4);
+    sg.strokeStyle = col; sg.lineWidth = 2; sg.beginPath(); let first = true;
+    for (const h of hist) { if (h.t < now - span) continue; const x = x0 + (W - x0 - 8) * (h.t - (now - span)) / span, y = y0 + hgt - (h.d[pin] || 0) * (hgt - 4); if (first) { sg.moveTo(x, y); first = false; } else sg.lineTo(x, y); }
+    sg.stroke();
+  });
+  if (!rows.length) { sg.fillStyle = muted; sg.fillText("Chưa có LED hoặc còi cắm đúng.", x0, H / 2); }
+  $("clock").textContent = "t = " + vn(now / 1000) + " s";
+}
+
+/* ---------- Luu tren trinh duyet ---------- */
+const KEY = "makeredu-lab-v3";
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ C, code: ta.value, presetKey, step })); } catch (_) { } }
+function restore() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (d && d.C && PRESETS[d.presetKey]) { presetKey = d.presetKey; C = d.C; ta.value = d.code; step = d.step === 2 ? 2 : 1; return true; }
+  } catch (_) { }
+  return false;
+}
+
+/* =====================================================================
+   8. VONG LAP
+   ===================================================================== */
+let last = performance.now(), tickN = 0;
+function tick(t) {
+  const dt = Math.min(100, t - last); last = t; tickN++;
+  const outs = C.parts.filter(p => TYPES[p.type].out);
+  const watched = [...new Set(outs.map(p => ANA.mods[p.id] && ANA.mods[p.id].pin).filter(p => p !== null && p !== undefined))];
+  const duty = powered ? sim.frame(dt, watched) : {};
+  if (sim.running && sim.speed !== 0) { hist.push({ t: sim.vt / 1000, d: duty }); while (hist.length > 1500) hist.shift(); }
+  let buzz = 0;
+  for (const p of outs) {
+    const m = ANA.mods[p.id]; let target = 0;
+    if (powered && m && m.powered) target = m.sFixed !== null ? m.sFixed : (sim.running && m.pin !== null ? (duty[m.pin] || 0) : 0);
+    p.b = (p.b || 0) + (target - (p.b || 0)) * Math.min(1, dt / 25);
+    if (p.type === "led") {
+      const g = $("glow-" + p.id), l = $("lens-" + p.id);
+      if (g) g.setAttribute("opacity", (p.b * 0.85).toFixed(3)); if (l) l.setAttribute("fill-opacity", (0.35 + p.b * 0.65).toFixed(3));
+      const L = look3[p.id]; if (L && L.lens) { L.lens.emissiveIntensity = 0.05 + p.b * 2.4; L.light.intensity = p.b * 2.2; L.halo.material.opacity = p.b * 0.9; }
+    } else if (p.type === "buzzer") {
+      const on = p.b > 0.3;
+      if (on && !buzz) { const ps = m && m.pin !== null && sim.pins[m.pin]; buzz = ps && sim.toneOn(ps) ? ps.tone : 2300; }
+      const w = $("wave-" + p.id); if (w) w.setAttribute("opacity", on ? 1 : 0);
+      const L = look3[p.id]; if (L && L.ring) L.ring.emissiveIntensity = on ? 1.5 : 0;
+    }
+  }
+  beep(!!buzz && soundOk, buzz);
+  for (const p of C.parts) { const L = look3[p.id]; if (!L) continue; if (L.cap) L.cap.position.y = p.pressed ? 0.4 : 0.47; if (L.knob) L.knob.rotation.y = -(-135 + 270 * (p.value ?? 512) / 1023) * Math.PI / 180; }
+  const on = $("onled"); if (on) on.setAttribute("fill", powered ? "#ff3b1f" : "#3a0d0a");
+  if (onLed3) onLed3.material.emissiveIntensity = powered ? 2.2 : 0;
+  if (step === 3) {
+    if (sim.running) markCur(sim.line);
+    if (tickN % 6 === 0) { renderVars(); renderNotes(); }
+    if (serDirty) { serDirty = false; const s = $("ser"); s.textContent = serBuf.join("\n") || " "; s.scrollTop = s.scrollHeight; }
+    $("serBox").hidden = !/Serial\./.test(ta.value);
+    drawScope();
+  }
+  if (tickN % 15 === 0) renderGoals();
+  if (mode3d && renderer) { placeCam(); renderer.render(scene, camera); }
+  requestAnimationFrame(tick);
+}
+
+/* =====================================================================
+   9. PHIEU NOP BAI (.docx tao ngay tren trinh duyet)
+   ===================================================================== */
+const GH_URL = "https://vuongndlst.github.io/makeredu-lab/";
+const FKEY = "makeredu-lab-form";
+try { const f = JSON.parse(localStorage.getItem(FKEY) || "{}"); $("fName").value = f.name || ""; $("fClass").value = f.cls || ""; $("fVideo").value = f.video || ""; } catch (_) { }
+for (const id of ["fName", "fClass", "fVideo"]) $(id).addEventListener("input", () => { try { localStorage.setItem(FKEY, JSON.stringify({ name: $("fName").value, cls: $("fClass").value, video: $("fVideo").value })); } catch (_) { } });
+function circuitDone() { return PRESETS[presetKey].goals.filter(g => g !== ran).every(g => g.ok(ANA)); }
+function renderSubmitCheck() {
+  const okC = circuitDone(), okP = !!compiled, ok = okC && okP;
+  $("submitCheck").innerHTML = `<div class="issue ${ok ? "ok" : "warn"}"><b>${ok ? "Mô phỏng đã xong" : "Mô phỏng chưa xong"}</b>Mạch: ${okC ? "đạt" : "chưa đạt"}. Chương trình: ${okP ? "đã nạp" : "chưa nạp"}.${ok ? "" : " Phiếu vẫn tải được, nhưng sẽ ghi là chưa đạt."}</div>`;
+}
+const xe = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const W_FONT = "Times New Roman";
+function wr(t, o = {}) {
+  const f = o.mono ? "Consolas" : W_FONT, sz = (o.size || 12) * 2;
+  return `<w:r><w:rPr><w:rFonts w:ascii="${f}" w:hAnsi="${f}" w:cs="${f}"/>${o.b ? "<w:b/>" : ""}${o.i ? "<w:i/>" : ""}${o.u ? '<w:u w:val="single"/>' : ""}${o.color ? `<w:color w:val="${o.color}"/>` : ""}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
+}
+function wp(runs, o = {}) {
+  return `<w:p><w:pPr>${o.keep ? "<w:keepNext/>" : ""}<w:spacing w:before="${o.before ?? 0}" w:after="${o.after ?? 80}" w:line="${o.line ?? 276}" w:lineRule="auto"/>${o.align ? `<w:jc w:val="${o.align}"/>` : ""}</w:pPr>${[].concat(runs).join("")}</w:p>`;
+}
+const wh = t => wp(wr(t, { b: true, size: 13 }), { before: 240, after: 100, keep: true });
+function wtable(rows, widths) {
+  const bd = ["top", "left", "bottom", "right", "insideH", "insideV"].map(k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`).join("");
+  const body = rows.map(r => `<w:tr>${r.h ? `<w:trPr><w:trHeight w:val="${r.h}" w:hRule="atLeast"/></w:trPr>` : ""}${r.cells.map((c, i) => `<w:tc><w:tcPr><w:tcW w:w="${widths[i]}" w:type="dxa"/>${c.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${c.fill}"/>` : ""}${c.v ? `<w:vAlign w:val="${c.v}"/>` : ""}</w:tcPr>${c.x || wp("")}</w:tc>`).join("")}</w:tr>`).join("");
+  return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a, b) => a + b, 0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>${bd}</w:tblBorders><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>${body}</w:tbl>`;
+}
+function wimg(rid, id, wCm, hCm) {
+  const cx = Math.round(wCm * 360000), cy = Math.round(hCm * 360000);
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Hinh ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="hinh${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+}
+const toBlob = (cv, type, q) => new Promise(r => cv.toBlob(r, type, q));
+async function circuitImage() {
+  const xs = [CX - 420, CX + 230], ys = [CY - 390, CY + 250];
+  for (const p of C.parts) { xs.push(p.x - 90, p.x + 90); ys.push(p.y - 100, p.y + 100); }
+  const x0 = Math.min(...xs) - 20, y0 = Math.min(...ys) - 20, w = Math.max(...xs) - x0 + 20, h = Math.max(...ys) - y0 + 20;
+  const W = 1400, H = Math.round(W * h / w);
+  const cl = svg.cloneNode(true);
+  cl.removeAttribute("hidden"); cl.removeAttribute("class"); cl.removeAttribute("style");
+  cl.setAttribute("xmlns", "http://www.w3.org/2000/svg"); cl.setAttribute("viewBox", `${x0} ${y0} ${w} ${h}`); cl.setAttribute("width", W); cl.setAttribute("height", H);
+  cl.setAttribute("font-family", "Arial, Helvetica, sans-serif");
+  const g = cl.querySelector("#ghost"); if (g) g.remove();
+  const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  Object.entries({ x: x0, y: y0, width: w, height: h, fill: "#2f6552" }).forEach(([k, v]) => bg.setAttribute(k, v));
+  cl.insertBefore(bg, cl.firstChild.nextSibling);
+  const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(cl));
+  await img.decode();
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; cv.getContext("2d").drawImage(img, 0, 0, W, H);
+  return { bytes: await (await toBlob(cv, "image/png")).arrayBuffer(), w: W, h: H };
+}
+async function photoImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight)), W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H);
+    return { bytes: await (await toBlob(cv, "image/jpeg", 0.85)).arrayBuffer(), w: W, h: H };
+  } finally { URL.revokeObjectURL(url); }
+}
+const asciiName = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
+function portOfPart(id) {
+  const w = C.wires.find(x => x.a.startsWith(id + ":S") && x.b.startsWith("port:")) || C.wires.find(x => x.b.startsWith(id + ":S") && x.a.startsWith("port:"));
+  if (!w) return "Chưa nối";
+  const port = (w.a.startsWith("port:") ? w.a : w.b).split(":")[1];
+  return PORT[port].label + (C.wires.some(x => x.cable && x.a.startsWith(id + ":")) ? " (cáp)" : " (dây rời)");
+}
+async function buildDocx() {
+  const name = $("fName").value.trim(), cls = $("fClass").value.trim(), video = $("fVideo").value.trim(), photo = $("fPhoto").files[0];
+  const d = new Date(), date = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+  const zip = new JSZip(), rels = [], media = [];
+  const cimg = await circuitImage();
+  zip.file("word/media/image1.png", cimg.bytes); rels.push(`<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>`);
+  let pimg = null;
+  if (photo) { try { pimg = await photoImage(photo); zip.file("word/media/image2.jpeg", pimg.bytes); rels.push(`<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.jpeg"/>`); } catch (_) { pimg = null; } }
+  const goodUrl = /^https?:\/\/\S+$/i.test(video);
+  if (goodUrl) rels.push(`<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xe(video)}" TargetMode="External"/>`);
+  const FULL = 9638, pr = PRESETS[presetKey], L = [];
+  L.push(wp(wr("TRƯỜNG THCS VÀ THPT ĐINH THIỆN LÝ · TIN HỌC 8", { size: 11, color: "555555" }), { align: "center", after: 40 }));
+  L.push(wp(wr("PHIẾU NỘP SẢN PHẨM ARDUINO", { b: true, size: 16 }), { align: "center", after: 40 }));
+  L.push(wp(wr(PRESET_NAMES[presetKey], { i: true, size: 12 }), { align: "center", after: 200 }));
+  const info = [["Họ và tên", name || ""], ["Lớp", cls || ""], ["Bài tập", PRESET_NAMES[presetKey]], ["Ngày nộp", date]];
+  L.push(wtable(info.map(([k, v]) => ({ cells: [{ x: wp(wr(k, { b: true })), fill: "EEF3F1" }, { x: wp(wr(v)) }] })), [2600, FULL - 2600]));
+
+  L.push(wh("1. Mạch lắp trên mô phỏng"));
+  const ch = Math.min(10, 15 * cimg.h / cimg.w), cw = ch * cimg.w / cimg.h;
+  L.push(wp(wimg("rId1", 1, cw, ch), { align: "center", after: 120 }));
+  const rows = [{ cells: [{ x: wp(wr("Linh kiện", { b: true })), fill: "EEF3F1" }, { x: wp(wr("Cổng trên shield", { b: true })), fill: "EEF3F1" }, { x: wp(wr("Kiểm tra", { b: true })), fill: "EEF3F1" }] }];
+  for (const p of C.parts) { const m = ANA.mods[p.id]; rows.push({ cells: [{ x: wp(wr(partLabel(p))) }, { x: wp(wr(portOfPart(p.id))) }, { x: wp(wr(m.lv === "ok" ? "Đúng" : m.msgs.map(x => x[1]).join(" "))) }] }); }
+  if (!C.parts.length) rows.push({ cells: [{ x: wp(wr("(chưa có)")) }, {}, {}] });
+  L.push(wtable(rows, [2600, 2600, FULL - 5200]));
+  L.push(wp(wr("Mục tiêu:", { b: true }), { before: 120 }));
+  for (const g of pr.goals) L.push(wp([wr(g.ok(ANA) ? "[Đạt]  " : "[Chưa đạt]  ", { b: true }), wr(g.text)], { after: 40 }));
+
+  L.push(wh("2. Chương trình"));
+  L.push(wp(wr(compiled ? "Đã nạp và chạy trên mô phỏng." : "Chưa nạp được trên mô phỏng.", { i: true })));
+  const codeParas = ta.value.replace(/\s+$/, "").split("\n").map(l => wp(wr(l.replace(/\t/g, "  ") || " ", { mono: true, size: 9 }), { after: 0, line: 240 })).join("");
+  L.push(wtable([{ cells: [{ x: codeParas, fill: "F5F7F6" }] }], [FULL]));
+
+  L.push(wh("3. Sản phẩm thật"));
+  L.push(wp(wr("Ảnh chụp mạch thật:", { b: true })));
+  if (pimg) { const ph = Math.min(11, 14 * pimg.h / pimg.w), pw = ph * pimg.w / pimg.h; L.push(wp(wimg("rId2", 2, pw, ph), { align: "center", after: 120 })); }
+  else L.push(wtable([{ h: 4536, cells: [{ x: wp(wr("Dán ảnh chụp mạch thật vào đây", { i: true, color: "888888" }), { align: "center" }), v: "center" }] }], [FULL]));
+  const vrun = goodUrl ? `<w:hyperlink r:id="rId3">${wr(video, { color: "0563C1", u: true })}</w:hyperlink>` : wr(video || "..............................................................................................");
+  L.push(wp([wr("Link video sản phẩm: ", { b: true }), vrun], { before: 160 }));
+
+  L.push(wh("4. Tự đánh giá"));
+  const qs = [["Mạch thật chạy giống trên mô phỏng không? (Có / Chưa)", 700], ["Con gặp khó khăn gì khi lắp mạch thật? Con đã sửa thế nào?", 1500], ["Con đã thay đổi gì so với chương trình mẫu?", 1200]];
+  L.push(wtable(qs.map(([q, h]) => ({ h, cells: [{ x: wp(wr(q)), fill: "EEF3F1" }, {}] })), [3800, FULL - 3800]));
+  L.push(wh("Nhận xét của giáo viên"));
+  L.push(wtable([{ h: 1500, cells: [{}] }], [FULL]));
+
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${L.join("")}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+  zip.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file("word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join("")}</Relationships>`);
+  zip.file("word/document.xml", doc);
+  const blob = await zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+  const fname = `PhieuNop_${asciiName(cls) || "Lop"}_${asciiName(name) || "HocSinh"}_${presetKey}.docx`;
+  return { blob, fname, doc };
+}
+$("exportBtn").addEventListener("click", async () => {
+  if (!$("fName").value.trim() || !$("fClass").value.trim()) { $("exportMsg").textContent = "Điền họ tên và lớp trước khi tải phiếu."; ($("fName").value.trim() ? $("fClass") : $("fName")).focus(); return; }
+  if (!window.JSZip) { $("exportMsg").innerHTML = `Không tải được thư viện tạo file Word. Mở trang <a href="${GH_URL}" target="_blank" rel="noopener">${GH_URL}</a> và làm lại.`; return; }
+  const btn = $("exportBtn"); btn.disabled = true; btn.textContent = "Đang tạo phiếu…";
+  try {
+    const { blob, fname } = await buildDocx();
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    $("exportMsg").innerHTML = `Đã tạo ${esc(fname)}. Mở file, kiểm tra rồi nộp lên Canvas. Nếu trình duyệt không tải về, mở trang <a href="${GH_URL}" target="_blank" rel="noopener">${GH_URL}</a> và làm lại.`;
+  } catch (err) {
+    $("exportMsg").textContent = "Chưa tạo được phiếu: " + (err && err.message ? err.message : err);
+  } finally { btn.disabled = false; btn.textContent = "Tải phiếu Word"; }
+});
+
+// Khoi dong
+if (restore()) { showTask(); ANA = analyze(); for (const p of C.parts) { const n = parseInt(String(p.id).slice(1), 36); if (n >= seq) seq = n + 1; } changed(); goStep(step); }
+else loadPreset("b1");
+renderGutter(); setPowered(false);
+requestAnimationFrame(() => { fit(); resize(); });
+requestAnimationFrame(tick);
+</script>
+
+</html>
