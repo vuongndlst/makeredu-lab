@@ -1043,6 +1043,20 @@ function usbSVG() {
   if (!powered && !dragging) s += `<text x="${at.x + 28}" y="${at.y + 4}" fill="#fff" font-size="14" font-weight="700" pointer-events="none">Kéo vào cổng USB-C</text>`;
   return s + `</g>`;
 }
+/* LED 5 mm: hình vẽ lấy từ thư viện @wokwi/elements 1.9.2 (giấy phép MIT, github.com/wokwi/wokwi-elements). Bỏ hai chân vì LED đã hàn vào module. */
+function wokwiLed(id, color) {
+  const body = "m14.173 13.001v-5.9126c0-3.9132-3.168-7.0884-7.0855-7.0884-3.9125 0-7.0877 3.1694-7.0877 7.0884v13.649c1.4738 1.651 4.0968 2.7526 7.0877 2.7526 4.6195 0 8.3686-2.6179 8.3686-5.8594v-1.5235c-7.4e-4 -1.1426-0.47444-2.2039-1.283-3.1061z";
+  const rim = "m14.173 13.001v3.1054c0 2.7389-3.1658 4.9651-7.0855 4.9651-3.9125 2e-5 -7.0877-2.219-7.0877-4.9651v4.6296c1.4738 1.6517 4.0968 2.7526 7.0877 2.7526 4.6195 0 8.3686-2.6179 8.3686-5.8586l-4e-5 -1.5235c-7e-4 -1.1419-0.4744-2.2032-1.283-3.1054z";
+  return `<g transform="translate(-17,-40) scale(2.4)" pointer-events="none">
+<path d="${body}" opacity=".3"/><path d="${body}" fill="#e6e6e6" opacity=".5"/><path d="${rim}" fill="#d1d1d1" opacity=".9"/>
+<path d="${rim}" opacity=".7"/><ellipse cx="7.0877" cy="16.106" rx="7.087" ry="4.9608" opacity=".25"/>
+<polygon points="2.2032 16.107 3.1961 16.107 3.1961 13.095 6.0156 13.095 10.012 8.8049 3.407 8.8049 2.2032 9.648" fill="#666"/>
+<polygon points="11.215 9.0338 7.4117 13.095 11.06 13.095 11.06 16.107 11.974 16.107 11.974 8.5241 10.778 8.5241" fill="#666"/>
+<path id="lens-${id}" d="${body}" fill="${color}" opacity=".65" fill-opacity=".35"/>
+<g fill="#fff" opacity=".5"><path d="m10.388 3.7541 1.4364-0.2736c-0.84168-1.1318-2.0822-1.9577-3.5417-2.2385l0.25416 1.0807c0.76388 0.27072 1.4068 0.78048 1.8511 1.4314z"/><path d="m0.76824 19.926v1.5199c0.64872 0.5292 1.4335 0.97632 2.3076 1.3169v-1.525c-0.8784-0.33624-1.6567-0.78194-2.3076-1.3118z"/></g>
+<ellipse id="core-${id}" cx="7" cy="9" rx="4" ry="4" fill="#fff" opacity="0" filter="url(#blur2)"/>
+</g>`;
+}
 function partSVG(p) {
   const h = MOD * K2 / 2, hw = p.type === "lcd" ? 150 : h, RS = ROLE_SHORT[p.type] || {}, on = sel && sel.kind === "part" && sel.id === p.id, cz = CONN_Z * K2, m = ANA && ANA.mods[p.id];
   let s = `<g class="part" transform="translate(${p.x},${p.y})">`;
@@ -1055,7 +1069,7 @@ function partSVG(p) {
   }
   if (p.type === "led") {
     const [col] = LED_COLORS[p.color];
-    s += `<circle id="glow-${p.id}" cx="0" cy="10" r="46" fill="${col}" opacity="0" pointer-events="none" filter="url(#blur)"/><circle id="lens-${p.id}" cx="0" cy="10" r="17" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-width="2" pointer-events="none"/>`;
+    s += `<circle id="glow-${p.id}" cx="0" cy="-14" r="46" fill="${col}" opacity="0" pointer-events="none" filter="url(#blur)"/>` + wokwiLed(p.id, col);
   } else if (p.type === "buzzer") {
     s += `<circle cx="0" cy="10" r="30" fill="#0a0a0a" stroke="#333" pointer-events="none"/><circle cx="0" cy="10" r="5" fill="#333" pointer-events="none"/><g id="wave-${p.id}" opacity="0" pointer-events="none" stroke="#f2c230" stroke-width="3" fill="none"><path d="M38,-8 q10,18 0,36"/><path d="M48,-16 q16,26 0,52"/></g>`;
   } else if (p.type === "button") {
@@ -1080,7 +1094,7 @@ function partSVG(p) {
 }
 const wireColorOf = w => w.color || ROLE_COLOR[w.a.split(":").pop()] || "#f2c230";
 function render2D() {
-  let s = `<defs><filter id="blur" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="10"/></filter></defs>` + BOARD_SVG + usbSVG();
+  let s = `<defs><filter id="blur" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="10"/></filter><filter id="blur2" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.6"/></filter></defs>` + BOARD_SVG + usbSVG();
   for (const p of C.parts) s += partSVG(p);
   for (const w of C.wires) {
     const a = nodePos2(w.a), b = nodePos2(w.b); if (!a || !b) continue;
@@ -2377,7 +2391,7 @@ function tick(t) {
     p.b = (p.b || 0) + (target - (p.b || 0)) * Math.min(1, dt / 25);
     if (p.type === "led") {
       const g = $("glow-" + p.id), l = $("lens-" + p.id);
-      if (g) g.setAttribute("opacity", (p.b * 0.85).toFixed(3)); if (l) l.setAttribute("fill-opacity", (0.35 + p.b * 0.65).toFixed(3));
+      if (g) g.setAttribute("opacity", (p.b * 0.85).toFixed(3)); if (l) l.setAttribute("fill-opacity", (0.35 + p.b * 0.65).toFixed(3)); const cr = $("core-" + p.id); if (cr) cr.setAttribute("opacity", (p.b * 0.9).toFixed(3));
       const L = look3[p.id]; if (L && L.lens) { L.lens.emissiveIntensity = 0.05 + p.b * 2.4; L.light.intensity = p.b * 2.2; L.halo.material.opacity = p.b * 0.9; }
     } else if (p.type === "vibe") {
       const on = p.b > 0.15, g = $("vib-" + p.id), w = $("vibw-" + p.id), t = $("vibt-" + p.id);
@@ -2638,8 +2652,8 @@ function showLabDone(lab, fresh) {
     <div class="cert" id="cert"><div class="cert-top">Bàn thí nghiệm MakerEdu · Tin học 8</div><div class="cert-lab">Lab ${lab.n}: ${esc(lab.title)}</div>
       <dl><dt>Họ và tên</dt><dd id="certName"></dd><dt>Lớp</dt><dd id="certCls"></dd><dt>Ngày hoàn thành</dt><dd>${esc(info.date)}</dd><dt>Nhiệm vụ</dt><dd>${lab.missions.length}/${lab.missions.length} đạt</dd></dl>
       <div class="cert-code">Mã xác nhận <b id="certCode"></b></div></div>
-    <ol class="cel-next"><li>Chụp màn hình thẻ này (phím Windows + Shift + S), dán vào trang Lab ${lab.n} của phiếu nộp bài.</li><li>Lắp mạch thật giống mạch trên bàn, nạp code bằng Arduino IDE.</li><li>Quay video 10 đến 30 giây, chụp ảnh mạch thật, dán link và ảnh vào phiếu.</li></ol>
-    <div class="cel-btns">${nextLab ? `<a class="btnlink primary big" href="lab.html#${nextLab.id}">Sang Lab ${nextLab.n}</a>` : ""}<a class="btnlink" href="./">Về trang chủ</a><button data-cel="stay">Đóng</button></div>`;
+    <ol class="cel-next"><li>Chụp màn hình thẻ này (phím Windows + Shift + S), dán vào Phiếu Lab ${lab.n} của nhóm.</li><li>Lắp mạch thật giống mạch trên bàn, nạp code bằng Arduino IDE.</li><li>Quay video 10 đến 30 giây, chụp ảnh mạch thật, dán link và ảnh vào phiếu.</li></ol>
+    <div class="cel-btns">${nextLab ? `<a class="btnlink primary big" href="lab.html#${nextLab.id}">Sang Lab ${nextLab.n}</a>` : ""}<a class="btnlink" href="phieu/Phieu_Lab${lab.n}.docx" download>Tải Phiếu Lab ${lab.n}</a><a class="btnlink" href="./">Về trang chủ</a><button data-cel="stay">Đóng</button></div>`;
   const upd = () => {
     const n = $("cName") ? $("cName").value : pr.name, c = $("cCls") ? $("cCls").value : pr.cls;
     $("certName").textContent = n || "(chưa nhập)"; $("certCls").textContent = c || "(chưa nhập)";

@@ -149,7 +149,7 @@ function buildSim(kind) {
     up = () => { const v = +$("r").value; $("v").textContent = `analogWrite(9, ${v});`; $("b").style.cssText = bulb(v / 255); $("t").textContent = `Chân 9 bật trong ${Math.round(v / 255 * 100)}% thời gian mỗi chu kỳ, nên mắt thấy LED sáng ${Math.round(v / 255 * 100)}%.`; };
   } else if (kind === "button") {
     S.innerHTML = `<div class="row"><button type="button" id="sw">Nhấn giữ nút</button><span class="val" id="v"></span></div><p class="note">Module nút nhấn MakerEdu: nhấn thì chân tín hiệu ở mức HIGH.</p>`;
-    let p = false; up = () => { $("v").textContent = `digitalRead(10) = ${p ? "HIGH (1)" : "LOW (0)"}`; };
+    let p = false; up = () => { $("v").textContent = `digitalRead(12) = ${p ? "HIGH (1)" : "LOW (0)"}`; };
     const set = v => e => { e.preventDefault(); p = v; up(); };
     $("sw").addEventListener("pointerdown", set(true)); for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("sw").addEventListener(ev, set(false));
   } else if (kind === "pot" || kind === "map") {
@@ -158,13 +158,13 @@ function buildSim(kind) {
   } else if (kind === "light") {
     S.innerHTML = range("r", "Ánh sáng môi trường: kéo sang phải để sáng hơn", 0, 100, 40) + `<label class="row" style="display:flex"><input type="checkbox" id="fl"> Giả sử cảm biến của hãng khác, đọc thuận</label><div class="row"><span class="val" id="v"></span><div class="bulb" id="b"></div></div><pre id="c"></pre><p class="note" id="t"></p>`;
     up = () => { const x = +$("r").value / 100, mk = Math.round(600 - 560 * x), v = $("fl").checked ? 1023 - mk : mk, on = v > 300;
-      $("v").textContent = `analogRead(A0) = ${v}`; $("b").style.cssText = bulb(on ? 1 : 0);
+      $("v").textContent = `analogRead(A1) = ${v}`; $("b").style.cssText = bulb(on ? 1 : 0);
       $("c").textContent = `if (giaTri > 300) {   // tối thì bật đèn\n  digitalWrite(9, HIGH);\n}`;
       $("t").textContent = $("fl").checked ? `Cảm biến đọc thuận nên cùng đoạn code này bật đèn khi trời ${on ? "SÁNG" : "tối"}. Phải đổi dấu > thành < và đo lại ngưỡng.` : `MakerEdu đọc ngược: trời ${x < .35 ? "tối, số lớn" : "sáng, số nhỏ"}. Đèn ${on ? "bật" : "tắt"}.`; };
     $("fl").onchange = () => up();
   } else if (kind === "flame") {
     S.innerHTML = range("r", "Ngọn lửa: kéo sang phải để đưa lửa lại gần cảm biến", 0, 100, 0) + `<div class="row"><span class="val" id="v"></span><div class="bulb" id="b"></div><span id="t"></span></div><pre>if (giaTri &lt; 300) {   // có lửa\n  digitalWrite(9, HIGH);\n  tone(11, 1000);\n}</pre>`;
-    up = () => { const x = +$("r").value / 100, v = Math.round(676 - 646 * x * x), on = v < 300; $("v").textContent = `analogRead(A1) = ${v}`; $("b").style.cssText = bulb(on ? 1 : 0); $("t").textContent = on ? "Có lửa: đèn sáng, còi kêu." : "Chưa đủ gần để báo cháy."; };
+    up = () => { const x = +$("r").value / 100, v = Math.round(676 - 646 * x * x), on = v < 300; $("v").textContent = `analogRead(A0) = ${v}`; $("b").style.cssText = bulb(on ? 1 : 0); $("t").textContent = on ? "Có lửa: đèn sáng, còi kêu." : "Chưa đủ gần để báo cháy."; };
   } else if (kind === "ultra") {
     S.innerHTML = range("r", "Khoảng cách tới vật (cm)", 2, 200, 30) + `<span class="val" id="v"></span><p class="note" id="t"></p>`;
     up = () => { const d = +$("r").value, us = Math.round(d / 0.017); $("v").textContent = `pulseIn(12, HIGH) = ${us} µs`; $("t").textContent = `Sóng đi tới vật và dội về: ${d * 2} cm trong ${us} micro giây. Khoảng cách = ${us} × 0,034 ÷ 2 ≈ ${Math.round(us * 0.017)} cm.`; };

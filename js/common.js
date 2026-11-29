@@ -1,6 +1,6 @@
 /* MakerEdu Lab: dữ liệu dùng chung cho trang chủ, trang lab, trang kiểm mã. */
 "use strict";
-// Danh sách lab tính điểm: mỗi lab 2 điểm. Nhiệm vụ = mã bài trong PRESETS của lab.html.
+// Danh sách lab. Nhiệm vụ = mã bài trong PRESETS của lab.html.
 const LABS = [
   { id: "lab1", n: 1, title: "Đèn LED", sub: "Lắp mạch Blink, tìm dây sai, LED disco, sửa lỗi code", parts: ["led"], missions: ["b1", "b3", "b5", "b12"] },
   { id: "lab2", n: 2, title: "Nút nhấn và biến trở", sub: "Đọc tín hiệu digital và analog, chỉnh độ sáng đèn", parts: ["button", "pot"], missions: ["b6", "b7", "loi_nut"] },
@@ -14,7 +14,6 @@ const PROJECTS = [
   { id: "p3", title: "TechSense Helmet", sub: "Mũ cảnh báo vật cản: siêu âm, động cơ rung" },
   { id: "p4", title: "TechSense Weather", sub: "Trạm môi trường: DHT11, màn hình LCD" },
 ];
-const LAB_POINTS = 2;
 
 // ---------- Lưu tiến độ trong trình duyệt ----------
 const PKEY = "mel-progress-v1";
