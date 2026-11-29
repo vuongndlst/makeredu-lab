@@ -4,7 +4,7 @@ const LAB_CONTENT = {
   lab1: {
     hook: "Đèn hiệu trên nóc toà nhà cao tầng nháy đều suốt đêm. Một bo mạch nhỏ điều khiển nhịp nháy đó bằng cách nào?",
     goals: [
-      "Nêu được việc của vi điều khiển, shield và 3 chân G, V, S.",
+      "Nêu được việc của vi điều khiển, shield và 3 chân G (Ground), V (VCC), S (Signal).",
       "Lắp được module LED vào đúng cổng D9.",
       "Giải thích được các lệnh pinMode, digitalWrite, delay trong code Blink.",
       "Sửa được code để đổi nhịp nháy và để LED sáng rõ.",
@@ -19,7 +19,7 @@ const LAB_CONTENT = {
              why: "Vi điều khiển lưu và chạy chương trình. Cổng USB-C chỉ cấp điện và truyền chương trình vào bo." } },
       { title: "Shield và module 3 chân", lead: "Nhìn đầu cắm của một module. Đếm số chân.",
         img: ["img/kit.jpg", "Shield gắn trên bo Uno. Mỗi module nối với shield bằng một sợi cáp 3 màu."],
-        p: ["Module nào cũng có 3 chân: G là đất (0 V), V là nguồn (5 V), S là tín hiệu.",
+        p: ["Module nào cũng có 3 chân. G là Ground (đất, 0 V). V là VCC (nguồn 5 V). S là Signal (tín hiệu): Arduino gửi lệnh hoặc nhận số đo qua chân này.",
             "Shield gắn lên trên bo Uno. Mỗi cổng trên shield cũng có đủ G, V, S. Cáp 3 màu nối module với cổng: dây đen vào G, dây đỏ vào V, dây vàng vào S.",
             "Tên cổng cho biết số chân dùng trong code. Cổng D9 là chân digital số 9."],
         note: "Lỗi hay gặp: cắm cáp ngược chiều, dây đen rơi vào chân S. Module không chạy và có thể hỏng. So màu dây với chữ G, V, S trước khi cắm cáp USB.",
@@ -57,7 +57,7 @@ const LAB_CONTENT = {
       { text: "Nạp code dưới đây vào bo. LED làm gì?", code: "void setup() {\n  pinMode(9, OUTPUT);\n  digitalWrite(9, HIGH);\n  delay(1000);\n  digitalWrite(9, LOW);\n}\n\nvoid loop() {\n}", opts: ["Sáng 1 giây rồi tắt hẳn", "Sáng 1 giây, tắt 1 giây, lặp lại", "Sáng liên tục, không bao giờ tắt", "Không sáng lần nào"],
         hint: "Các lệnh bật, tắt nằm trong hàm nào? Hàm đó chạy mấy lần?",
         why: "Các lệnh nằm trong setup() nên chỉ chạy một lần. loop() trống, nên sau đó LED tắt mãi." },
-      { text: "Khi nối module bằng cáp 3 màu, dây đen phải cắm vào chân nào?", opts: ["Chân G (đất, 0 V)", "Chân V (nguồn 5 V)", "Chân S (tín hiệu)", "Chân RESET trên bo"],
+      { text: "Khi nối module bằng cáp 3 màu, dây đen phải cắm vào chân nào?", opts: ["Chân G (Ground, 0 V)", "Chân V (VCC, 5 V)", "Chân S (Signal, tín hiệu)", "Chân RESET trên bo"],
         hint: "Trong mạch điện, dây màu đen thường là dây gì?",
         why: "Dây đen là dây đất, nối vào G. Cắm sai có thể làm chập mạch." },
     ],

@@ -1,24 +1,25 @@
 /* Ghi bài vào vở: bước "g:labN", nằm ngay trước trắc nghiệm.
-   Mỗi phần: h (tiêu đề), rows [[lệnh, ý nghĩa]] (cột trái là code), li [dòng], code (chương trình mẫu), cap (chú thích dưới code).
-   Code mẫu đã biên dịch thử cho Arduino Uno. */
+   Học sinh đã học C++ tới if, else, for: phần ghi chỉ giữ điều MỚI của Arduino (lệnh, cổng, chiều của cảm biến, lỗi hay gặp).
+   Mỗi phần: h (tiêu đề), rows [[lệnh, ý nghĩa]] (cột trái là code), li [dòng], code (ví dụ tham khảo, KHÔNG chép), cap (chú thích dưới code).
+   Code ví dụ đã biên dịch thử cho Arduino Uno. */
 const LAB_NOTES = {
   lab1: {
     title: "Lab 1. Đèn LED: tín hiệu ra digital",
     parts: [
       { h: "1. Bo mạch và module", li: [
         "Vi điều khiển ATmega328P lưu và chạy chương trình.",
-        "Module 3 chân: G nối đất (0 V), V nối nguồn (5 V), S nhận tín hiệu.",
+        "Module có 3 chân: G là Ground (đất, 0 V), V là VCC (nguồn 5 V), S là Signal (tín hiệu).",
+        "Cáp 3 màu: dây đen vào G, dây đỏ vào V, dây vàng vào S.",
         "Cổng cắm module (D9) và số chân trong code (9) phải giống nhau."] },
       { h: "2. Lệnh", rows: [
         ["pinMode(9, OUTPUT);", "Khai báo chân 9 là đầu ra."],
         ["digitalWrite(9, HIGH);", "Chân 9 lên 5 V: LED sáng."],
         ["digitalWrite(9, LOW);", "Chân 9 về 0 V: LED tắt."],
         ["delay(1000);", "Chờ 1000 ms = 1 giây."]] },
-      { h: "3. Cấu trúc chương trình", li: [
-        "setup(): chạy 1 lần khi bo có điện.",
-        "loop(): chạy lặp lại mãi.",
-        "Mỗi câu lệnh kết thúc bằng dấu ;"] },
-      { h: "4. Chương trình Blink (LED ở D9)", code: "void setup() {\n  pinMode(9, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(9, HIGH);\n  delay(1000);\n  digitalWrite(9, LOW);\n  delay(1000);\n}", cap: "Đổi nhịp nháy: sửa số trong delay." },
+      { h: "3. Cấu trúc chương trình Arduino", li: [
+        "Không có main(). Bo tự gọi setup() 1 lần khi có điện, rồi gọi loop() lặp lại mãi.",
+        "loop() giống một vòng lặp không có điểm dừng, chạy tới khi rút điện."] },
+      { h: "Ví dụ: Blink (LED ở D9)", code: "void setup() {\n  pinMode(9, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(9, HIGH);\n  delay(1000);\n  digitalWrite(9, LOW);\n  delay(1000);\n}", cap: "Đổi nhịp nháy: sửa số trong delay." },
     ],
   },
   lab2: {
@@ -33,10 +34,10 @@ const LAB_NOTES = {
         ["analogRead(A2)", "Đọc biến trở: số từ 0 đến 1023."],
         ["Serial.begin(9600);", "Mở Serial Monitor, tốc độ 9600 (đặt trong setup)."],
         ["Serial.println(x);", "In giá trị x rồi xuống dòng."]] },
-      { h: "3. Câu lệnh if, else", li: [
-        "if (điều kiện) { lệnh khi đúng } else { lệnh khi sai }",
-        "Dấu == là so sánh bằng. Dấu = là gán giá trị."] },
-      { h: "4. Chương trình mẫu: nút bật đèn, in số biến trở", code: "void setup() {\n  pinMode(12, INPUT);\n  pinMode(9, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int buttonState = digitalRead(12);\n  int value = analogRead(A2);\n  Serial.println(value);\n  if (buttonState == HIGH) {\n    digitalWrite(9, HIGH);\n  } else {\n    digitalWrite(9, LOW);\n  }\n  delay(100);\n}" },
+      { h: "3. Lỗi hay gặp", li: [
+        "Viết if (nut = HIGH): dấu = là gán, điều kiện luôn đúng. So sánh phải dùng ==.",
+        "Quên Serial.begin(9600) trong setup(): Serial Monitor không in gì."] },
+      { h: "Ví dụ: nút bật đèn, in số biến trở", code: "void setup() {\n  pinMode(12, INPUT);\n  pinMode(9, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int buttonState = digitalRead(12);\n  int value = analogRead(A2);\n  Serial.println(value);\n  if (buttonState == HIGH) {\n    digitalWrite(9, HIGH);\n  } else {\n    digitalWrite(9, LOW);\n  }\n  delay(100);\n}" },
     ],
   },
   lab3: {
@@ -49,12 +50,10 @@ const LAB_NOTES = {
         "Ngưỡng là số mốc chia 2 trường hợp, ví dụ sáng và tối.",
         "Cách chọn: đo trên mạch thật, lấy số nằm giữa số lúc sáng và số lúc tối.",
         "Ví dụ: sáng 100, tối 500, chọn ngưỡng 300."] },
-      { h: "3. Phép so sánh", rows: [
-        ["> <", "Lớn hơn, nhỏ hơn."],
-        [">= <=", "Lớn hơn hoặc bằng, nhỏ hơn hoặc bằng."],
-        ["== !=", "Bằng, khác."],
-        ["if ... else if ... else", "Máy chạy nhánh đúng đầu tiên. Đặt điều kiện chặt hơn lên trước."]] },
-      { h: "4. Chương trình mẫu: đèn tự bật khi tối", code: "int nguong = 300;   // thay bằng số nhóm đo\n\nvoid setup() {\n  pinMode(9, OUTPUT);\n}\n\nvoid loop() {\n  int lightValue = analogRead(A1);\n  if (lightValue > nguong) {   // tối\n    digitalWrite(9, HIGH);\n  } else {                     // sáng\n    digitalWrite(9, LOW);\n  }\n  delay(200);\n}", cap: "Lỗi hay gặp: viết ngược dấu > thành <, đèn bật khi phòng sáng." },
+      { h: "3. Chọn dấu so sánh", li: [
+        "Tối thì số lớn, nên điều kiện \"trời tối\" là lightValue > nguong.",
+        "Chia 3 mức bằng if, else if, else: đặt điều kiện chặt hơn lên trước (v > 600 trước v > 300)."] },
+      { h: "Ví dụ: đèn tự bật khi tối", code: "int nguong = 300;   // thay bằng số nhóm đo\n\nvoid setup() {\n  pinMode(9, OUTPUT);\n}\n\nvoid loop() {\n  int lightValue = analogRead(A1);\n  if (lightValue > nguong) {   // tối\n    digitalWrite(9, HIGH);\n  } else {                     // sáng\n    digitalWrite(9, LOW);\n  }\n  delay(200);\n}", cap: "Lỗi hay gặp: viết ngược dấu > thành <, đèn bật khi phòng sáng." },
     ],
   },
   lab4: {
@@ -70,7 +69,7 @@ const LAB_NOTES = {
       { h: "3. Hệ thống cảnh báo", li: [
         "Đo cảm biến, so với ngưỡng, rồi bật hoặc tắt đèn và còi.",
         "Nhánh nào bật thiết bị thì nhánh còn lại phải tắt thiết bị đó."] },
-      { h: "4. Chương trình mẫu: báo cháy", code: "int nguong = 400;   // thay bằng số nhóm đo\n\nvoid setup() {\n  pinMode(9, OUTPUT);\n  pinMode(11, OUTPUT);\n}\n\nvoid loop() {\n  int flameValue = analogRead(A0);\n  if (flameValue < nguong) {   // có lửa\n    digitalWrite(9, HIGH);\n    tone(11, 1000);\n  } else {                     // không có lửa\n    digitalWrite(9, LOW);\n    noTone(11);\n  }\n}" },
+      { h: "Ví dụ: báo cháy", code: "int nguong = 400;   // thay bằng số nhóm đo\n\nvoid setup() {\n  pinMode(9, OUTPUT);\n  pinMode(11, OUTPUT);\n}\n\nvoid loop() {\n  int flameValue = analogRead(A0);\n  if (flameValue < nguong) {   // có lửa\n    digitalWrite(9, HIGH);\n    tone(11, 1000);\n  } else {                     // không có lửa\n    digitalWrite(9, LOW);\n    noTone(11);\n  }\n}" },
     ],
   },
   lab5: {
@@ -84,7 +83,7 @@ const LAB_NOTES = {
         ["thoiGian * 0.034 / 2", "Khoảng cách (cm). 0,034 cm/µs là tốc độ âm thanh. Chia 2 vì sóng đi rồi về."]] },
       { h: "3. Ví dụ tính", li: [
         "Đo được 1000 µs: 1000 × 0,034 ÷ 2 = 17 cm."] },
-      { h: "4. Chương trình mẫu: in khoảng cách", code: "void setup() {\n  pinMode(13, OUTPUT);   // Trig\n  pinMode(12, INPUT);    // Echo\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  digitalWrite(13, LOW);\n  delayMicroseconds(2);\n  digitalWrite(13, HIGH);   // phát xung\n  delayMicroseconds(10);    // dài 10 micro giây\n  digitalWrite(13, LOW);\n  long thoiGian = pulseIn(12, HIGH, 30000);\n  int khoangCach = thoiGian * 0.034 / 2;\n  Serial.println(khoangCach);\n  delay(200);\n}" },
+      { h: "Ví dụ: in khoảng cách", code: "void setup() {\n  pinMode(13, OUTPUT);   // Trig\n  pinMode(12, INPUT);    // Echo\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  digitalWrite(13, LOW);\n  delayMicroseconds(2);\n  digitalWrite(13, HIGH);   // phát xung\n  delayMicroseconds(10);    // dài 10 micro giây\n  digitalWrite(13, LOW);\n  long thoiGian = pulseIn(12, HIGH, 30000);\n  int khoangCach = thoiGian * 0.034 / 2;\n  Serial.println(khoangCach);\n  delay(200);\n}" },
     ],
   },
 };

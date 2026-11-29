@@ -250,6 +250,8 @@ svg.drag-wire .pd { stroke: #ffd84d; stroke-width: 2.5; }
 .ntab th code { font-size: 13.5px; white-space: pre-wrap; }
 .ntab th code .hk, .ntab th code .hf { color: var(--accent); font-weight: 600; }
 .ncap { margin: 0; font-size: 14px; color: var(--muted); }
+.notebook .nexample { border-top: 1px dashed var(--line); padding-top: 12px; }
+.nex { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: none; }
 .ncheck { display: flex; gap: 10px; align-items: center; font-weight: 600; }
 .ncheck input { width: 20px; height: 20px; }
 .gdl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -487,7 +489,7 @@ function analyze() {
       if (!used(nV)) bad.push(["warn", "Chưa nối chân V (5V)."]);
       else if (nV.gnd) { flag(nV); bad.push(["err", "Chân V đang nối vào GND. V phải nối 5V."]); }
       else if (!nV.v5) bad.push(["warn", "Chân V chưa nối tới 5V của shield."]);
-      if (!used(nG)) bad.push(["warn", "Chưa nối chân G (GND)."]);
+      if (!used(nG)) bad.push(["warn", "Chưa nối chân G (Ground)."]);
       else if (nG.v5) { flag(nG); bad.push(["err", "Chân G đang nối vào 5V. G phải nối GND."]); }
       else if (!nG.gnd) bad.push(["warn", "Chân G chưa nối tới GND của shield."]);
     }
@@ -1109,7 +1111,7 @@ const BOARD_SVG = (() => {
     if (p.deco) for (let k = 0; k < p.deco; k++) s += `<circle cx="${x - 15 + k * 10}" cy="${y}" r="3" fill="#777" pointer-events="none"/>`;
     for (const [r, off] of portPins(p)) {
       s += `<text x="${X(p.x + off)}" y="${y + 24}" fill="#9fb0aa" font-size="9" font-weight="700" text-anchor="middle" pointer-events="none">${portRoleText(p, r)}</text>`;
-      s += `<g class="pin" data-node="port:${p.id}:${r}"><circle cx="${X(p.x + off)}" cy="${y}" r="10" fill="transparent"/><circle class="pd" cx="${X(p.x + off)}" cy="${y}" r="5.5" fill="${ROLE_COLOR[r]}" stroke="#777"/><title>${p.label}: chân ${r === "G" ? "G (GND)" : r === "V" ? "V (5V)" : "S (tín hiệu)"}</title></g>`;
+      s += `<g class="pin" data-node="port:${p.id}:${r}"><circle cx="${X(p.x + off)}" cy="${y}" r="10" fill="transparent"/><circle class="pd" cx="${X(p.x + off)}" cy="${y}" r="5.5" fill="${ROLE_COLOR[r]}" stroke="#777"/><title>${p.label}: chân ${r === "G" ? "G (Ground, 0 V)" : r === "V" ? "V (VCC, 5 V)" : "S (Signal, tín hiệu)"}</title></g>`;
     }
   }
   return s + `</g>`;
@@ -2903,13 +2905,13 @@ function hlCode(src) {
 function renderNotes(lab) {
   const N = (typeof LAB_NOTES !== "undefined" && LAB_NOTES[lab.id]), key = "g:" + lab.id, done = missionDone(key);
   if (!N) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Lab này chưa có phần ghi bài.</p></div></div>`; return; }
-  const part = P => `<section class="np"><h3>${esc(P.h)}</h3>`
+  const part = P => `<section class="np${P.code ? " nexample" : ""}"><h3>${esc(P.h)}</h3>`
     + (P.rows ? `<table class="ntab"><tbody>${P.rows.map(([a, b]) => `<tr><th scope="row">${/[;=<>!*]|\w\(|^(if|for|while)/.test(a) ? `<code>${hlCode(a)}</code>` : `<b>${esc(a)}</b>`}</th><td>${esc(b)}</td></tr>`).join("")}</tbody></table>` : "")
     + (P.li ? `<ul>${P.li.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "")
-    + (P.code ? `<pre class="hl">${hlCode(P.code)}</pre>` : "")
+    + (P.code ? `<p class="nex">Ví dụ tham khảo · không cần chép · đọc để hiểu từng dòng</p><pre class="hl">${hlCode(P.code)}</pre>` : "")
     + (P.cap ? `<p class="ncap">${esc(P.cap)}</p>` : "") + `</section>`;
   $("learn").innerHTML = `<div class="learn-in"><article class="lcard"><p class="lkick">Ghi bài · khoảng 5 phút</p><h2>Chép vào vở</h2>
-    <p class="llead">Chép phần trong khung vào vở. Chép code đúng từng dấu ; ( ) { } và thụt lề như mẫu.</p>
+    <p class="llead">Chép các mục có số (1, 2, 3) vào vở. Phần Ví dụ không cần chép: đọc để hiểu, cần thì mở lại trang này.</p>
     <div class="notebook"><p class="ntitle">${esc(N.title)}</p><p class="ndate">Ngày ${today()}</p>${N.parts.map(part).join("")}</div>
     <label class="ncheck"><input type="checkbox" id="nOk" ${done ? "checked" : ""}> Con đã chép xong phần ghi bài vào vở.</label>
     <div class="lnav"><span class="small">Thầy có thể kiểm tra vở ghi.</span><button type="button" class="primary big" id="nNext" ${done ? "" : "disabled"}>Sang trắc nghiệm →</button></div></article></div>`;
