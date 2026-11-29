@@ -189,6 +189,12 @@ svg.drag-wire .pd { stroke: #ffd84d; stroke-width: 2.5; }
 .scene .flick { animation: flick .35s ease-in-out infinite alternate; transform-origin: 0 63px; }
 @keyframes flick { from { transform: scale(1, 1); } to { transform: scale(.9, 1.08); } }
 @media (prefers-reduced-motion: reduce) { .scene .sw, .scene .flick { animation: none; } }
+.goal3 { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--panel2); }
+.goal3 h3 { margin: 0; } .goal3 .list { margin: 6px 0; }
+#hintBtn { padding: 5px 12px; }
+.hintcard { display: flex; flex-direction: column; gap: 3px; border-left: 4px solid var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 8px 10px; margin-top: 4px; }
+.hintcard .linkish { align-self: flex-start; border: 0; background: none; padding: 2px 0; color: var(--accent); text-decoration: underline; font-weight: 600; }
+.codeview div.hint { background: var(--warn-soft); box-shadow: inset 4px 0 0 var(--warn); }
 </style>
 
 <div class="app">
@@ -250,6 +256,7 @@ svg.drag-wire .pd { stroke: #ffd84d; stroke-width: 2.5; }
           <button class="primary" id="stepBtn" hidden>Chạy dòng tiếp</button>
         </div>
         <div id="runMsg"></div>
+        <div class="goal3"><div class="rowsb"><h3>Mục tiêu</h3><button type="button" id="hintBtn">Gợi ý</button></div><ul class="list" id="goals3"></ul><div id="hintMsg"></div></div>
         <div id="ctrlBox" hidden><h3>Điều khiển linh kiện</h3><div class="ctrl" id="ctrl"></div></div>
         <div><div class="rowsb"><h3 id="cvTitle">Dòng vừa chạy</h3><span class="small mono" id="clock"></span></div><div class="codeview" id="codeview"></div></div>
         <div id="varsBox" hidden><h3>Giá trị các biến</h3><div class="vars" id="vars"></div></div>
@@ -1919,7 +1926,7 @@ function serialHas(t) { return serBuf.slice(-6).join(" ").includes(t); }
 $("preset").innerHTML = [18, 19, 20, 21, 22, 0].map(w => `<optgroup label="${WEEKS[w]}">` + Object.entries(PRESETS).filter(([, v]) => v.week === w).map(([k]) => `<option value="${k}">${PRESET_NAMES[k]}</option>`).join("") + `</optgroup>`).join("");
 let presetKey = "b1", achieved = new Set();
 function loadPreset(k) {
-  presetKey = k; const pr = PRESETS[k]; C = pr.build(); sel = null; achieved.clear();
+  presetKey = k; const pr = PRESETS[k]; C = pr.build(); sel = null; achieved.clear(); try { resetHint(); } catch (_) { }
   ta.value = CODE[pr.code]; $("sample").value = ""; errLines.clear(); compiled = null; $("compileMsg").innerHTML = "";
   sim.P = null; stopSim(); setPowered(false); showTask(); changed(); fit(); goStep(1);
 }
@@ -1952,7 +1959,7 @@ function defaultHint() {
 function renderGoals() {
   const pr = PRESETS[presetKey];
   const html = pr.goals.map((g, i) => { let ok = !!(ANA && g.ok(ANA)); if (g.sticky) { if (ok) achieved.add(i); ok = achieved.has(i); } return `<li><span class="mark ${ok ? "ok" : ""}">${ok ? "✓" : ""}</span><span>${esc(g.text)}</span></li>`; }).join("");
-  if ($("goals").innerHTML !== html) $("goals").innerHTML = html;
+  if ($("goals").innerHTML !== html) { $("goals").innerHTML = html; $("goals3").innerHTML = html; }
   const done1 = pr.goals.filter(g => g !== ran && !g.sticky).every(g => g.ok(ANA));
   $("s1").classList.toggle("done", done1); $("s2").classList.toggle("done", !!compiled); $("s3").classList.toggle("done", ran.ok());
 }
@@ -2135,7 +2142,7 @@ $("upload").addEventListener("click", () => {
   setPowered(true);
   setTimeout(() => {
     busy = false; $("upload").disabled = false; $("upload").textContent = "Nạp chương trình";
-    compiled = r.P; sim.P = r.P; achieved.clear(); serBuf.length = 0; serBuf.push(""); serDirty = true; hist.length = 0; sim.reset(); sim.running = true;
+    compiled = r.P; sim.P = r.P; achieved.clear(); resetHint(); serBuf.length = 0; serBuf.push(""); serDirty = true; hist.length = 0; sim.reset(); sim.running = true;
     $("compileMsg").innerHTML = `<div class="okbox">Đã nạp xong (Done uploading).</div>`;
     $("runMsg").innerHTML = ""; renderGoals(); goStep(3);
   }, 700);
@@ -2198,6 +2205,7 @@ function renderNotes() {
     if (k === "serialOff") msgs.push("Có Serial.print nhưng thiếu Serial.begin(9600) trong setup().");
   }
   for (const part of C.parts) { const m = ANA.mods[part.id]; if (m && m.ok && TYPES[part.type].out && !TYPES[part.type].lcd && !sim.pins[m.pin].mode && !sim.pins[m.pin].tone && sim.vt > 300000) msgs.push(`${partLabel(part)} cắm ở ${pinName(m.pin)} nhưng code chưa điều khiển chân ${m.pin}.`); }
+  if (QUIET.has(presetKey)) msgs.length = 0;
   const html = msgs.slice(0, 2).map(m => `<div class="issue warn"><b>Lưu ý</b>${esc(m)}</div>`).join("");
   if ($("runMsg").innerHTML !== html) $("runMsg").innerHTML = html;
 }
@@ -2554,6 +2562,84 @@ $("stQ").addEventListener("input", stRender);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sotay").hidden) $("sotay").hidden = true; });
 // Nhấp đúp vào một từ trong code để tra
 ta.addEventListener("dblclick", () => { const w = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim(); if (STI[w] || ST_ALIAS[w]) openSoTay(w); });
+// ===== Gợi ý 2 mức: chỉ chỗ cần nhìn, không đưa đáp án =====
+const QUIET = new Set(["b12", "b13", "b14", "b15"]);  // bài sửa lỗi: không tự hiện lời nhắc lộ đáp án
+const IFL = /\bif\s*\(/;
+const HINTS = {
+  b9: { 5: { a: "Thắp nến, kéo lại gần rồi xem Serial Monitor: có lửa thì số lớn lên hay nhỏ đi?", b: "Có lửa thì số NHỎ đi. Xem điều kiện ở dòng {L}: dấu so sánh và con số ngưỡng.", find: IFL, st: "flame" } },
+  b10: { 3: { a: "Kéo vật tới vài chỗ khác nhau. Serial Monitor có in số cm thay đổi theo không?", b: "Khoảng cách = thời gian × 0.034 / 2. Xem phép tính ở dòng {L}.", find: /0\.034/, st: "sonar" } },
+  b11: { 6: { a: "Kéo vật ra xa hơn 50 cm rồi xem đèn nào sáng.", b: "Xem chuỗi if, else if bắt đầu ở dòng {L}: mức xa dùng số nào?", find: /if\s*\(\s*d\b/, st: "if" },
+         7: { a: "Kéo vật vào khoảng 21 đến 50 cm rồi xem đèn nào sáng.", b: "Nhánh else if ở dòng {L} quyết định đèn vàng. Kiểm tra con số so sánh.", find: /else if/, st: "if" },
+         8: { a: "Kéo vật thật sát (dưới 20 cm). Đèn đỏ và còi có cùng bật không?", b: "Nhánh else ở dòng {L} cần bật cả đèn đỏ và còi.", find: /}\s*else\s*{/, st: "tone" } },
+  b12: { 2: { a: "Đèn sáng mờ nghĩa là chân 9 chưa được dùng làm đầu ra. Nhìn hàm setup() ở dòng {L}.", b: "setup() đang trống. Chân nào dùng để xuất điện ra thì phải khai báo trong setup().", find: /void setup/, st: "pinMode" } },
+  b13: { 2: { a: "LED cắm ở D9. Tìm trong code những con số chỉ chân.", b: "Code đang dùng chân 10 ở dòng {LL}. LED cắm ở chân nào?", find: /\b10\b/, st: "digitalWrite" } },
+  b14: { 2: { a: "Kéo rèm đóng hết rồi xem Serial Monitor: tối thì số lớn hay nhỏ?", b: "Tối thì số NHỎ. Xem dấu so sánh trong điều kiện ở dòng {L}.", find: IFL, st: "light" },
+         3: { a: "Mở rèm, bật đèn trần rồi xem đèn có tắt không.", b: "Sáng thì số LỚN. Điều kiện ở dòng {L} đang bật đèn khi nào?", find: IFL, st: "compare" } },
+  b15: { 3: { a: "Để vật ở 30 cm. Động cơ có rung, còi có kêu không? Xem nhánh if ở dòng {L}.", b: "Còi kêu khi chân ở mức HIGH. Trong nhánh if, lệnh cho còi ở dòng {L2} đang ghi gì?", find: /if \(distance/, find2: /digitalWrite\(buzzerPin, LOW\)/, st: "digitalWrite" },
+         4: { a: "Đọc yêu cầu ở dòng 2: vật trong khoảng nào thì báo? So với con số ở dòng {L}.", b: "Yêu cầu là 20 đến 50 cm. Còn nhánh else: ghi chú ở dòng {L2} nói tắt còi, lệnh thật thì sao?", find: /if \(distance/, find2: /Tắt còi/, st: "compare" } },
+  p4: { 6: { a: "Màn hình chưa hiện nhiệt độ. Xem setup() đã bật màn hình chưa.", b: "Cần lcd.init() trong setup(), rồi lcd.setCursor và lcd.print(nhietDo) trong loop. Xem dòng {L}.", find: /lcd\.print/, st: "lcd-cmd" } },
+};
+let hintState = { key: "", lv: 0 };
+const codeLines = () => ta.value.split("\n");
+const lineOfRe = re => { const i = codeLines().findIndex(l => re.test(l)); return i < 0 ? 0 : i + 1; };
+const linesOfRe = re => codeLines().map((l, i) => re.test(l.replace(/\/\/.*$/, "")) ? i + 1 : 0).filter(Boolean);
+function pinsWritten() {
+  const src = ta.value.replace(/\/\/.*$/gm, ""), names = { A0: 14, A1: 15, A2: 16, A3: 17 };
+  for (const m of src.matchAll(/(?:const\s+int\s+|#define\s+)(\w+)\s*=?\s*(\w+)/g)) names[m[1]] = m[2] in names ? names[m[2]] : +m[2];
+  const val = t => t in names ? names[t] : +t, out = new Set();
+  for (const m of src.matchAll(/(?:digitalWrite|analogWrite|tone)\s*\(\s*(\w+)/g)) out.add(val(m[1]));
+  return out;
+}
+function diagnose() {
+  const pr = PRESETS[presetKey];
+  if (!powered) return { key: "pow", a: "Mạch chưa có điện. Ở bước 1, bấm Cắm USB." };
+  const iss = ANA.issues.filter(i => i.lv !== "ok");
+  if (iss.length) return { key: "c:" + iss[0].head, a: `Mạch chưa xong ở ${iss[0].head}. Quay lại bước 1, tìm module có dấu chấm than và đưa chuột lên dấu đó.`, b: iss[0].msg, st: ANA.short ? "short" : "gvs" };
+  if (!compiled || !sim.running) return { key: "run", a: "Chưa có chương trình chạy trên mạch. Sang bước 2 và bấm Nạp." };
+  const idx = pr.goals.findIndex((g, i) => g !== ran && !(g.sticky ? achieved.has(i) : g.ok(ANA)));
+  if (idx < 0) return { key: "done", a: "Đã đạt hết mục tiêu. Thử đổi một con số trong code, nạp lại, rồi đoán trước mạch sẽ thay đổi thế nào." };
+  const g = pr.goals[idx], custom = (HINTS[presetKey] || {})[idx];
+  if (custom) {
+    const L = custom.find ? lineOfRe(custom.find) : 0, L2 = custom.find2 ? lineOfRe(custom.find2) : 0, LL = custom.find ? linesOfRe(custom.find).join(", ") : "";
+    const f = s => s.replace("{L}", L || "?").replace("{L2}", L2 || "?").replace("{LL}", LL || "?");
+    return { key: "g" + idx, goal: g.text, a: f(custom.a), b: f(custom.b), line: L, line2: L2 || L, st: custom.st };
+  }
+  if (!g.sticky && g !== safe) return { key: "w" + idx, goal: g.text, a: "Đọc lại mục tiêu: module cần cắm ở cổng nào? So với mạch trên bàn.", b: `Mục tiêu yêu cầu: ${g.text}. Quay lại bước 1, kéo đầu cáp ở shield sang đúng cổng.`, st: "shield" };
+  const notes = [...sim.notes].map(n => n.split(":"));
+  const nt = notes.find(([k]) => k === "noOutput");
+  if (nt) return { key: "noOut", goal: g.text, a: `Đèn ở ${pinName(+nt[1])} sáng mờ. Xem lại hàm setup() ở dòng {L}.`.replace("{L}", lineOfRe(/void setup/)), b: `Chân ${nt[1]} chưa có pinMode(${nt[1]}, OUTPUT).`, line: lineOfRe(/void setup/), st: "pinMode" };
+  const w = pinsWritten();
+  for (const part of C.parts) { const m = ANA.mods[part.id]; if (m && m.ok && TYPES[part.type].out && !TYPES[part.type].lcd && !w.has(m.pin)) { const L = lineOfRe(/digitalWrite|analogWrite|tone/); return { key: "pin" + part.id, goal: g.text, a: `Nhìn ${partLabel(part)} trên mạch: cắm ở chân nào? Rồi tìm số chân đó trong code.`, b: `${partLabel(part)} cắm ở ${pinName(m.pin)}, nhưng code chưa có lệnh nào điều khiển chân ${m.pin}. Xem dòng ${L || "?"}.`, line: L, st: "digitalWrite" }; } }
+  const other = notes.find(([k]) => ["noEcho", "noTrig", "pulse0", "noDht", "lcdOff", "serialOff"].includes(k));
+  if (other) { const tx = { noEcho: "Cảm biến siêu âm chưa trả tín hiệu về chân code đang đọc. Đối chiếu số chân Echo trong code với cổng cắm.", noTrig: "Chưa phát xung Trig ngay trước pulseIn. Xem lại 3 lệnh phát xung.", pulse0: "pulseIn trả về 0 khi không có vật trong tầm. Kéo vật lại gần hơn 200 cm.", noDht: "DHT11 không trả số. Đối chiếu số chân trong MKL_DHT dht(...) với cổng cắm.", lcdOff: "Màn hình chưa được bật bằng lcd.init() trong setup().", serialOff: "Thiếu Serial.begin(9600) trong setup() nên Serial Monitor không có gì." }[other[0]];
+    return { key: "n" + other[0], goal: g.text, a: "Đọc kỹ mục Lưu ý màu vàng ở trên và làm theo.", b: tx, st: { noEcho: "ultra", noTrig: "ultra", pulse0: "pulseIn", noDht: "dht", lcdOff: "lcd-cmd", serialOff: "Serial" }[other[0]] };
+  }
+  const hasSensor = C.parts.some(p => TYPES[p.type].inp && p.type !== "button");
+  if (g.sticky && hasSensor) { const L = lineOfRe(IFL); return { key: "s" + idx, goal: g.text, a: "Kéo vật trong cảnh tới đúng tình huống của mục tiêu, rồi xem Serial Monitor in số nào.", b: `So số đó với điều kiện ở dòng ${L || "?"}. Dấu < hay > có đúng chiều không?`, line: L, st: "threshold" }; }
+  if (g.sticky) return { key: "s" + idx, goal: g.text, a: "Làm đúng tình huống ghi trong mục tiêu (ví dụ giữ nút), rồi xem dòng code nào đang chạy.", b: "Chọn tốc độ Từng dòng, bấm Chạy dòng tiếp để xem chương trình đi vào nhánh if nào.", line: lineOfRe(IFL), st: "if" };
+  return { key: "x" + idx, goal: g.text, a: "Chọn tốc độ Từng dòng, bấm Chạy dòng tiếp và xem từng lệnh.", b: "Đối chiếu số chân trong code với cổng cắm trên mạch.", st: "digitalWrite" };
+}
+function markHintLine(n) {
+  $("codeview").querySelectorAll(".hint").forEach(el => el.classList.remove("hint"));
+  const el = n && $("codeview").children[n - 1];
+  if (el) { el.classList.add("hint"); const cv = $("codeview"); cv.scrollTop = Math.max(0, el.offsetTop - 60); }
+}
+function showHint() {
+  const d = diagnose();
+  hintState.lv = hintState.key === d.key && d.b ? Math.min(2, hintState.lv + 1) : 1; hintState.key = d.key;
+  const two = hintState.lv === 2;
+  let h = `<div class="hintcard">`;
+  if (d.goal) h += `<span class="small">Mục tiêu chưa đạt: ${esc(d.goal)}</span>`;
+  h += `<b>Gợi ý ${hintState.lv}${d.b ? "/2" : ""}</b><span>${esc(two ? d.b : d.a)}</span>`;
+  if (two && d.st && STI[d.st]) h += `<button type="button" class="linkish" data-stopen="${d.st}">Xem Sổ tay: ${esc(STI[d.st].name)}</button>`;
+  h += `</div>`;
+  $("hintMsg").innerHTML = h;
+  $("hintBtn").textContent = d.b && !two ? "Gợi ý thêm" : "Gợi ý";
+  markHintLine(two ? d.line2 || d.line : d.line);
+}
+function resetHint() { hintState = { key: "", lv: 0 }; $("hintMsg").innerHTML = ""; $("hintBtn").textContent = "Gợi ý"; markHintLine(0); }
+$("hintBtn").onclick = showHint;
+$("hintMsg").addEventListener("click", e => { const b = e.target.closest("[data-stopen]"); if (b) openSoTay(b.dataset.stopen); });
 $("infoBtn").onclick = () => { const p = sel && C.parts.find(q => q.id === sel.id); if (p) openSoTay(p.type); };
 </script>
 
