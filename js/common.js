@@ -4,10 +4,10 @@ const LOP_8 = Array.from({ length: 10 }, (_, i) => "8A" + (i + 1));
 // Danh sách lab. Nhiệm vụ = mã bài trong PRESETS của lab.html.
 const LABS = [
   { id: "lab1", n: 1, title: "Đèn LED", sub: "Lý thuyết, chạy Blink, đổi nhịp nháy, sửa lỗi code, trắc nghiệm", parts: ["led"], missions: ["t:lab1", "b1", "b1m", "b12", "q:lab1"] },
-  { id: "lab2", n: 2, title: "Nút nhấn và biến trở", sub: "Đọc tín hiệu digital và analog, chỉnh độ sáng đèn", parts: ["button", "pot"], missions: ["b6", "b7", "loi_nut"] },
-  { id: "lab3", n: 3, title: "Đèn tự bật khi tối", sub: "Đo cảm biến ánh sáng, chọn ngưỡng, bật đèn tự động", parts: ["light"], missions: ["m_as", "b8", "b14"] },
-  { id: "lab4", n: 4, title: "Báo cháy", sub: "Đo cảm biến lửa, bật đèn và còi khi có lửa", parts: ["flame", "buzzer"], missions: ["m_lua", "b9", "loi_bc"] },
-  { id: "lab5", n: 5, title: "Cảnh báo khoảng cách", sub: "Đo bằng siêu âm, cảnh báo 3 mức, sửa code FeelTech", parts: ["ultra"], missions: ["b10", "b11", "b15"] },
+  { id: "lab2", n: 2, title: "Nút nhấn và biến trở", sub: "Lý thuyết, nút bật đèn, giữ nút thì nháy, đọc biến trở, sửa lỗi, trắc nghiệm", parts: ["button", "pot"], missions: ["t:lab2", "b6", "b6m", "b7r", "loi_nut", "q:lab2"] },
+  { id: "lab3", n: 3, title: "Đèn tự bật khi tối", sub: "Lý thuyết, đo ánh sáng, chọn ngưỡng, sửa lỗi, trắc nghiệm", parts: ["light"], missions: ["t:lab3", "m_as", "b8m", "b14", "q:lab3"] },
+  { id: "lab4", n: 4, title: "Báo cháy", sub: "Lý thuyết, đo cảm biến lửa, báo cháy bằng đèn, sửa lỗi, trắc nghiệm", parts: ["flame", "buzzer"], missions: ["t:lab4", "m_lua", "b9a", "loi_bc", "q:lab4"] },
+  { id: "lab5", n: 5, title: "Cảnh báo khoảng cách", sub: "Lý thuyết, đo khoảng cách, gần thì đèn sáng, sửa code FeelTech, trắc nghiệm", parts: ["ultra"], missions: ["t:lab5", "b10", "b10m", "b15", "q:lab5"] },
 ];
 const PROJECTS = [
   { id: "p1", title: "TechSense Park", sub: "Hỗ trợ lùi xe: siêu âm, 3 đèn, còi" },

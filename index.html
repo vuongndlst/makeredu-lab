@@ -212,7 +212,7 @@ footer a { color: var(--muted); }
 <script src="js/common.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const PORTS = { lab1: ["LED", "D9"], lab2: ["Nút nhấn", "D12", "Biến trở", "A2", "LED", "D9"], lab3: ["Cảm biến ánh sáng", "A1", "LED", "D9"], lab4: ["Cảm biến lửa", "A0", "LED", "D9", "Còi", "D11"], lab5: ["Siêu âm", "D12,13"] };
+const PORTS = { lab1: ["LED", "D9"], lab2: ["Nút nhấn", "D12", "Biến trở", "A2", "LED", "D9"], lab3: ["Cảm biến ánh sáng", "A1", "LED", "D9"], lab4: ["Cảm biến lửa", "A0", "LED", "D9", "Còi", "D11"], lab5: ["Siêu âm", "D12,13", "LED", "D9"] };
 const pr = getProg();
 $("cls").insertAdjacentHTML("beforeend", LOP_8.map(c => `<option>${c}</option>`).join(""));
 $("name").value = pr.name || ""; $("cls").value = LOP_8.includes(pr.cls) ? pr.cls : "";
