@@ -24,7 +24,7 @@ function missionDone(key) { return !!(getProg().done || {})[key]; }
 // Bước đặc biệt: "t:labN" lý thuyết, "g:labN" ghi bài, "q:labN" trắc nghiệm
 const isLearn = k => /^[tgq]:/.test(k);
 function labOf(key) { return LABS.find(l => l.missions.includes(key)); }
-function missionUnlocked(lab, i) { return i === 0 || missionDone(lab.missions[i - 1]); }
+function missionUnlocked(lab, i) { return isGV() || i === 0 || missionDone(lab.missions[i - 1]); }
 function labState(lab) { const n = lab.missions.filter(missionDone).length; return { n, total: lab.missions.length, done: n === lab.missions.length }; }
 function today() { const d = new Date(); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`; }
 
@@ -40,6 +40,34 @@ function labCode(name, cls, labId, date, score) {
   for (let i = 0; i < 6; i++) { out += CODE_ABC[n % 32]; n = Math.floor(n / 32) ^ (i === 2 ? h2 : 0); n >>>= 0; }
   return out;
 }
+
+// ---------- Chế độ giáo viên (NDV, HMH) ----------
+// Mã giáo viên chỉ lưu dạng băm trong js/gv.js (tạo bằng _nguon/dat_ma_gv.py).
+// Web tĩnh nên đây chỉ chặn học sinh vô tình vào, không phải bảo mật thật.
+const GV_KEY = "mel-gv", GV_LIST = ["NDV", "HMH"];
+function gvWho() { try { const g = JSON.parse(localStorage.getItem(GV_KEY) || "null"); return g && typeof GV_HASH === "object" && GV_HASH[g.who] && GV_HASH[g.who] === g.h ? g.who : ""; } catch (_) { return ""; } }
+function isGV() { return !!gvWho(); }
+async function gvHash(who, code) {
+  const enc = new TextEncoder(), key = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("makeredu-gv|" + who), iterations: 200000 }, key, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function gvLogin(who, code) {
+  if (typeof GV_HASH !== "object" || !GV_HASH[who]) return false;
+  const h = await gvHash(who, code); if (h !== GV_HASH[who]) return false;
+  try { localStorage.setItem(GV_KEY, JSON.stringify({ who, h })); } catch (_) { return false; }
+  return true;
+}
+function gvLogout() { try { localStorage.removeItem(GV_KEY); } catch (_) { } }
+// Nhãn nhỏ góc dưới: đang ở chế độ giáo viên
+window.addEventListener("DOMContentLoaded", () => {
+  const w = gvWho(); if (!w) return;
+  const b = document.createElement("div");
+  b.style.cssText = "position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:80;background:#7a3fb0;color:#fff;border-radius:999px;padding:6px 12px;font:600 13px/1.2 system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)";
+  b.innerHTML = `Giáo viên ${w} · mở mọi bài <button type="button" style="font:inherit;color:#7a3fb0;background:#fff;border:0;border-radius:999px;padding:2px 10px;cursor:pointer">Thoát</button>`;
+  b.querySelector("button").onclick = () => { gvLogout(); location.reload(); };
+  document.body.appendChild(b);
+});
 
 // ---------- Tải nhanh: lưu trang vào bộ nhớ đệm để lần sau mở không cần mạng ----------
 if ("serviceWorker" in navigator && location.protocol === "https:") {

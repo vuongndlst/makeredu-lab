@@ -302,6 +302,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
 .predict-res { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; font-size: 14px; margin-bottom: 8px; }
 .predict-res.ok { background: var(--ok-soft); } .predict-res.bad { background: var(--err-soft); }
 #whoBtn { font-weight: 600; }
+.opt.gvkey { outline: 2px dashed #7a3fb0; outline-offset: 2px; } .opt.gvkey::after { content: " (đáp án)"; color: #7a3fb0; font-weight: 700; font-size: 13px; }
 .gvid { margin: 0 0 10px; } .gvid summary { cursor: pointer; font-weight: 700; padding: 4px 0; } .gvid video { width: 100%; border-radius: 10px; background: #000; display: block; margin-top: 6px; } .gvid p { margin: 4px 0 0; }
 @media (max-width: 640px) { .lrun, .gate-row { grid-template-columns: 1fr; } .lroute { grid-template-columns: 1fr 1fr; } }
 
@@ -398,6 +399,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
     <div class="st-main"><nav class="st-list" id="stList" aria-label="Mục"></nav><article class="st-body" id="stBody"></article></div>
   </div>
 </div>
+<script src="js/gv.js"></script>
 <script src="js/common.js"></script>
 <script src="js/sotay-data.js"></script>
 <script src="js/lab-content.js"></script>
@@ -2130,7 +2132,7 @@ $("preset").addEventListener("change", e => loadPreset(e.target.value));
    ===================================================================== */
 let step = 1;
 function goStep(n) {
-  if (n > 1 && !circuitReady()) { toast("Lắp mạch đạt hết mục tiêu ở bước 1 trước đã."); if (step === 1 || n === step) return; n = 1; }
+  if (n > 1 && !circuitReady() && !isGV()) { toast("Lắp mạch đạt hết mục tiêu ở bước 1 trước đã."); if (step === 1 || n === step) return; n = 1; }
   if (n === 3 && !compiled) { toast("Bấm Nạp chương trình ở bước 2 trước đã."); return; }
   step = n;
   for (const i of [1, 2, 3]) { $("p" + i).hidden = i !== n; $("s" + i).toggleAttribute("aria-current", false); }
@@ -2685,7 +2687,7 @@ function renderLabHead() {
     return `<button type="button" class="pill ${done ? "done" : ""} ${cur ? "cur" : ""}" data-mi="${i}" ${open ? "" : "disabled"} title="${esc(misTitle(k))}${open ? "" : " (làm xong phần trước để mở)"}" aria-label="${esc(misTitle(k))}${done ? ", đã xong" : open ? "" : ", đang khoá"}">${done ? "✓" : open ? misShort(k, i, lab) : "🔒"}</button>`;
   }).join("") : "";
   $("certBtn").hidden = !(lab && labState(lab).done);
-  { const w = getProg(); $("whoBtn").hidden = !lab || needWho(); $("whoBtn").textContent = `${w.name || ""} · ${w.cls || ""}`; }
+  { const w = getProg(); $("whoBtn").hidden = !lab || needWho(); $("whoBtn").textContent = isGV() ? `Giáo viên ${gvWho()}` : `${w.name || ""} · ${w.cls || ""}`; }
   $("taskNo").textContent = lab ? misLabel() : "";
   $("nextMis").hidden = !(lab && missionDone(CUR.key) && CUR.i < lab.missions.length - 1);
 }
@@ -2777,7 +2779,7 @@ function openLearn(lab, key) {
 }
 
 // ---------- Họ tên + lớp trước khi làm lab ----------
-const needWho = () => { const w = getProg(); return !(w.name && w.name.trim().split(/\s+/).length >= 2 && LOP_8.includes(w.cls)); };
+const needWho = () => { if (isGV()) return false; const w = getProg(); return !(w.name && w.name.trim().split(/\s+/).length >= 2 && LOP_8.includes(w.cls)); };
 const clsSelect = (id, v) => `<select id="${id}"><option value="">Chọn lớp</option>${LOP_8.map(c => `<option ${c === v ? "selected" : ""}>${c}</option>`).join("")}</select>`;
 function showGate(lab, edit) {
   document.body.classList.remove("group"); GRP = null; showLearn(true); stopSim(); $("cel").hidden = true;
@@ -2802,7 +2804,7 @@ function showGate(lab, edit) {
 
 // ---------- Đoán trước khi chạy ----------
 const predGet = k => { const v = (getProg().pred || {})[k]; return v == null ? null : v; };
-function needPredict() { const pr = PRESETS[presetKey]; return !!(pr && pr.predict && !GRP && CUR.lab && predGet(presetKey) == null); }
+function needPredict() { const pr = PRESETS[presetKey]; return !!(pr && pr.predict && !isGV() && !GRP && CUR.lab && predGet(presetKey) == null); }
 function renderPredict() {
   const box = $("predictBox"), pr = PRESETS[presetKey];
   if (!box) return;
@@ -2849,7 +2851,7 @@ function runBlinkSim(code) {
 
 // ---------- Lý thuyết: thẻ + câu hỏi nhanh ----------
 function renderTheory(lab, LC, idx) {
-  const T = LC.theory, c = T[idx], key = "t:" + lab.id, pr = getProg(), reached = missionDone(key) ? T.length : ((pr.theory || {})[lab.id] || 0);
+  const T = LC.theory, c = T[idx], key = "t:" + lab.id, pr = getProg(), reached = missionDone(key) || isGV() ? T.length : ((pr.theory || {})[lab.id] || 0);
   const order = shuffle(c.q.opts.map((_, i) => i)); let miss = 0; lrTok++;
   let h = `<div class="learn-in"><div class="ldots" aria-hidden="true">${T.map((_, i) => `<i class="${i < reached ? "on" : ""} ${i === idx ? "cur" : ""}"></i>`).join("")}</div>
   <article class="lcard"><p class="lkick">Lý thuyết · Thẻ ${idx + 1}/${T.length}</p><h2>${esc(c.title)}</h2>`;
@@ -2861,7 +2863,7 @@ function renderTheory(lab, LC, idx) {
   h += c.p.map(x => `<p>${esc(x)}</p>`).join("");
   if (c.code && c.sim !== "blink") h += `<pre class="hl">${hlCode(c.code)}</pre>`;
   if (c.note) h += `<p class="lnote">${esc(c.note)}</p>`;
-  h += `<div class="lq"><b>Câu hỏi nhanh: ${esc(c.q.text)}</b><div class="opts">${order.map(i => `<button type="button" class="opt" data-o="${i}">${esc(c.q.opts[i])}</button>`).join("")}</div><p class="fb" id="lfb" role="status"></p></div></article>
+  h += `<div class="lq"><b>Câu hỏi nhanh: ${esc(c.q.text)}</b><div class="opts">${order.map(i => `<button type="button" class="opt ${isGV() && i === 0 ? "gvkey" : ""}" data-o="${i}">${esc(c.q.opts[i])}</button>`).join("")}</div><p class="fb" id="lfb" role="status"></p></div></article>
   <div class="lnav"><button type="button" id="lPrev" ${idx ? "" : "disabled"}>← Thẻ trước</button><button type="button" class="primary big" id="lNext" ${idx < reached ? "" : "disabled"}>${idx === T.length - 1 ? "Hoàn thành lý thuyết" : "Thẻ tiếp theo →"}</button></div></div>`;
   $("learn").innerHTML = h; $("learn").scrollTop = 0;
   if (c.sim === "led") { let on = false; $("lsimBtn").onclick = () => { on = !on; $("lsimBtn").textContent = `digitalWrite(9, ${on ? "LOW" : "HIGH"});`; $("lsimLed").classList.toggle("on", on); $("lsimTxt").textContent = on ? "Chân 9 ở mức HIGH (5 V): LED sáng" : "Chân 9 ở mức LOW (0 V): LED tắt"; }; }
@@ -2937,7 +2939,7 @@ function drawQuiz(lab, LC, practice) {
   const Q = shuffle(LC.quiz.map((q, i) => ({ q, i, order: shuffle(q.opts.map((_, j) => j)) })));
   $("learn").innerHTML = `<div class="learn-in"><article class="lcard"><p class="lkick">Trắc nghiệm · ${Q.length} câu</p><h2>Kiểm tra cuối lab</h2><p>Đúng ít nhất ${LC.pass}/${Q.length} câu để nhận chứng chỉ. Sai thì được làm lại, câu hỏi và đáp án sẽ đổi thứ tự.</p>
     <form id="qForm">${Q.map((it, n) => `<fieldset class="qitem" data-i="${it.i}"><legend><b>Câu ${n + 1}.</b> ${esc(it.q.text)}</legend>${it.q.code ? `<pre class="hl">${hlCode(it.q.code)}</pre>` : ""}
-      <div class="opts">${it.order.map(j => `<label class="opt"><input type="radio" name="q${it.i}" value="${j}"> <span>${esc(it.q.opts[j])}</span></label>`).join("")}</div><p class="fb"></p></fieldset>`).join("")}
+      <div class="opts">${it.order.map(j => `<label class="opt ${isGV() && j === 0 ? "gvkey" : ""}"><input type="radio" name="q${it.i}" value="${j}"> <span>${esc(it.q.opts[j])}</span></label>`).join("")}</div><p class="fb"></p></fieldset>`).join("")}
     <p class="fb" id="qRes" role="status"></p><div class="lnav"><span></span><button type="submit" class="primary big">Nộp bài</button></div></form></article></div>`;
   $("learn").scrollTop = 0;
   $("qForm").onsubmit = e => {
@@ -3064,7 +3066,7 @@ setInterval(() => {
 
 // Gợi ý code: vẽ lên canvas để không bôi đen, không sao chép.
 function showHints(open) {
-  const lv = GRP.g.levels[GRP.li], H = lv.hints, seen = GRP.seen = Math.max(GRP.seen || 0, open);
+  const lv = GRP.g.levels[GRP.li], H = lv.hints, seen = GRP.seen = isGV() ? H.length - 1 : Math.max(GRP.seen || 0, open);
   $("celCard").innerHTML = `<p class="cel-kicker">Gợi ý code · Mức ${esc(lv.name)}</p><h2 id="celTitle">${esc(H[open].name)}</h2>
     <div class="htabs">${H.map((x, i) => `<button type="button" data-h="${i}" aria-pressed="${i === open}" ${i <= seen ? "" : "disabled"}>${i + 1}. ${esc(x.name)}</button>`).join("")}</div>
     <canvas id="hintCv" class="hint-cv" role="img" aria-label="${esc(H[open].lines.join(" "))}"></canvas>
