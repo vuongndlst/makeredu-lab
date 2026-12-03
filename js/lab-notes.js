@@ -62,7 +62,7 @@ const LAB_NOTES = {
       { h: "1. Cảm biến lửa", li: [
         "Nhận ánh sáng hồng ngoại do lửa phát ra; đọc bằng analogRead(A0).",
         "Có lửa thì số NHỎ đi, nên điều kiện có lửa dùng dấu <.",
-        "An toàn: chỉ thử nến khi có giáo viên, nến cách cảm biến từ 20 cm trở lên."] },
+        "Trên lớp dùng đèn flash điện thoại để giả lửa, không dùng lửa thật."] },
       { h: "2. Lệnh điều khiển còi", rows: [
         ["tone(11, 1000);", "Còi ở chân 11 kêu, tần số 1000 Hz. Tần số lớn hơn: tiếng cao hơn."],
         ["noTone(11);", "Còi im."]] },

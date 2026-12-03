@@ -2030,7 +2030,7 @@ const PRESETS = {
   b6: { week: 19, title: "Nút nhấn bật đèn", text: "Cắm nút nhấn vào D12, LED vào D9. Nạp code rồi giữ nút để bật đèn.", code: "nut", build: () => ({ parts: [P("B1", "button", CX - 390, CY + 60), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("B1", 12, "Nút nhấn"), need("L1", 9, "LED"), safe, ran, when("Giữ nút thì đèn sáng", () => val("B1").pressed && lit(9))] },
   b7: { week: 19, title: "Biến trở chỉnh độ sáng", text: "Cắm biến trở vào A2, LED vào D9. Nạp code, kéo thanh trượt và xem Serial Monitor.", code: "bientro", build: () => ({ parts: [P("R1", "pot", CX - 390, CY + 60), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("R1", 16, "Biến trở"), need("L1", 9, "LED"), safe, ran] },
   b8: { week: 19, title: "Đèn tự bật khi tối", text: "Cắm cảm biến ánh sáng vào A1, LED vào D9. Kéo rèm đóng lại để thử phòng tối.", code: "anhsang", build: () => ({ parts: [P("S1", "light", CX - 390, CY - 40), P("L1", "led", CX + 380, CY - 60)], wires: [] }), goals: [need("S1", 15, "Cảm biến"), need("L1", 9, "LED"), safe, ran, when("Phòng tối thì đèn sáng", () => val("S1").value > 300 && lit(9))] },
-  b9: { week: 20, title: "Báo cháy", text: "Cắm cảm biến lửa vào A0, LED vào D9, còi vào D11. Nạp code rồi kéo thanh lửa lên để thử.", code: "baochay", build: () => ({ parts: [P("F1", "flame", CX - 390, CY - 100), P("L1", "led", CX + 380, CY - 140), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [] }), goals: [need("F1", 14, "Cảm biến lửa"), need("L1", 9, "LED"), need("Z1", 11, "Còi"), safe, ran, when("Có lửa thì đèn sáng, còi kêu", () => val("F1").value > 60 && lit(9) && lit(11))] },
+  b9: { week: 20, title: "Báo cháy", text: "Cắm cảm biến lửa vào A0, LED vào D9, còi vào D11. Nạp code rồi bật đèn flash điện thoại để giả lửa.", code: "baochay", build: () => ({ parts: [P("F1", "flame", CX - 390, CY - 100), P("L1", "led", CX + 380, CY - 140), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [] }), goals: [need("F1", 14, "Cảm biến lửa"), need("L1", 9, "LED"), need("Z1", 11, "Còi"), safe, ran, when("Có lửa thì đèn sáng, còi kêu", () => val("F1").value > 60 && lit(9) && lit(11))] },
   b10: { week: 20, title: "Đo khoảng cách", text: "Cắm cảm biến siêu âm vào cổng D12,13. Nạp code, kéo thanh khoảng cách và xem Serial Monitor.", code: "sieuam", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 60)], wires: [] }), goals: [need("U1", 12, "Cảm biến siêu âm"), safe, ran, when("Serial Monitor in đúng khoảng cách", () => [-1, 0, 1].some(k => serialHas(" " + (Math.round(val("U1").value) + k) + " cm")))] },
   b11: { week: 21, title: "Cảnh báo 3 mức", text: "Siêu âm ở D12,13. LED xanh D9, vàng D10, đỏ D11, còi A0. Thử cả 3 mức: xa, gần, rất gần.", code: "canhbao3", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 100), P("L1", "led", CX + 380, CY - 200, { color: "green" }), P("L2", "led", CX + 380, CY, { color: "yellow" }), P("L3", "led", CX + 380, CY + 200), P("Z1", "buzzer", CX - 390, CY - 180)], wires: [] }), goals: [need("U1", 12, "Siêu âm"), need("L1", 9, "LED xanh"), need("L2", 10, "LED vàng"), need("L3", 11, "LED đỏ"), need("Z1", 14, "Còi"), safe, when("Xa trên 50 cm: đèn xanh", () => val("U1").value > 50 && lit(9)), when("Gần 21 đến 50 cm: đèn vàng", () => val("U1").value > 20 && val("U1").value <= 50 && lit(10)), when("Rất gần: đèn đỏ và còi", () => val("U1").value <= 20 && lit(11) && lit(14))] },
   b12: { week: 21, title: "Sửa lỗi: đèn sáng mờ", text: "Mạch đã lắp đúng nhưng LED chỉ sáng rất mờ. Nạp code, nhìn LED, tìm dòng còn thiếu trong code rồi sửa.", code: "loi1", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9")] }), goals: [need("L1", 9, "LED đỏ"), safe, when("Đèn nhấp nháy sáng rõ", () => sim.pins[9].mode === 1 && lit(9))] },
@@ -2114,7 +2114,7 @@ const lastNum = () => { for (let i = serBuf.length - 1; i >= Math.max(0, serBuf.
 const numIn = (lo, hi) => { const v = lastNum(); return v !== null && v >= lo && v <= hi; };
 Object.assign(PRESETS, {
   m_as: { title: "Đo ánh sáng trong 3 tình huống", text: "Cắm cảm biến ánh sáng vào A1. Nạp code, xem Serial Monitor. Thử 3 tình huống: phòng bình thường, kéo rèm cho tối, mở rèm và bật đèn trần cho thật sáng.", code: "do_as", build: () => ({ parts: [P("S1", "light", CX - 390, CY - 40)], wires: [] }), goals: [need("S1", 15, "Cảm biến ánh sáng"), safe, ran, when("Phòng bình thường: Serial in số từ 70 đến 250", () => numIn(70, 250)), when("Phòng tối: Serial in số trên 300", () => numIn(301, 1023)), when("Thật sáng: Serial in số dưới 50", () => numIn(0, 49))] },
-  m_lua: { title: "Đo cảm biến lửa", text: "Cắm cảm biến lửa vào A0. Nạp code, xem Serial Monitor. So số đọc được khi không có lửa và khi thắp nến đưa lại gần.", code: "do_lua", build: () => ({ parts: [P("F1", "flame", CX - 390, CY - 40)], wires: [] }), goals: [need("F1", 14, "Cảm biến lửa"), safe, ran, when("Không có lửa: Serial in số trên 600", () => numIn(601, 1023)), when("Nến ở gần: Serial in số dưới 200", () => numIn(0, 199))] },
+  m_lua: { title: "Đo cảm biến lửa", text: "Cắm cảm biến lửa vào A0. Nạp code, xem Serial Monitor. So số đọc được khi không có lửa và khi bật đèn flash điện thoại đưa lại gần.", code: "do_lua", build: () => ({ parts: [P("F1", "flame", CX - 390, CY - 40)], wires: [] }), goals: [need("F1", 14, "Cảm biến lửa"), safe, ran, when("Không có lửa: Serial in số trên 600", () => numIn(601, 1023)), when("Đèn flash ở gần: Serial in số dưới 200", () => numIn(0, 199))] },
   loi_nut: { title: "Sửa lỗi: đèn bật ngược với nút", text: "Mạch đã lắp đúng. Đèn sáng khi thả nút và tắt khi giữ nút. Tìm lỗi trong code rồi sửa.", code: "loi_nut", build: () => ({ parts: [P("B1", "button", CX - 390, CY + 60), P("L1", "led", CX + 380, CY - 60)], wires: [...cable("B1", "D12"), ...cable("L1", "D9")] }), goals: [need("B1", 12, "Nút nhấn"), need("L1", 9, "LED"), safe, when("Giữ nút thì đèn sáng", () => val("B1").pressed && lit(9)), when("Thả nút thì đèn tắt", () => !val("B1").pressed && !lit(9))] },
   loi_bc: { title: "Sửa lỗi: còi kêu khi không có lửa", text: "Mạch báo cháy đã lắp đúng nhưng còi kêu cả khi không có lửa. Tìm lỗi trong code rồi sửa.", code: "loi_bc", build: () => ({ parts: [P("F1", "flame", CX - 390, CY - 100), P("L1", "led", CX + 380, CY - 140), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [...cable("F1", "A0"), ...cable("L1", "D9"), ...cable("Z1", "D11")] }), goals: [need("F1", 14, "Cảm biến lửa"), need("L1", 9, "LED"), need("Z1", 11, "Còi"), safe, when("Không có lửa thì đèn tắt, còi im", () => !val("F1").value && !lit(9) && !lit(11)), when("Có lửa thì đèn sáng, còi kêu", () => val("F1").value > 60 && lit(9) && lit(11))] },
 });
@@ -2206,10 +2206,11 @@ function sceneHTML(p) {
   } else if (p.type === "flame") {
     s += `<rect width="${SC_W}" height="${SC_H}" rx="10" fill="#2a2320"/><rect y="104" width="${SC_W}" height="28" fill="#4a3a2e"/>`;
     s += `<rect x="10" y="66" width="34" height="38" rx="3" fill="#17191b"/><circle cx="44" cy="80" r="7" fill="#050505" stroke="#555"/>`;
-    s += `<g id="fz-${id}"><circle r="60" fill="url(#glow-${id})"/></g><defs><radialGradient id="glow-${id}"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>`;
+    s += `<g id="fz-${id}"><circle r="60" fill="url(#glow-${id})"/></g><defs><radialGradient id="glow-${id}"><stop offset="0" stop-color="#f4fbff" stop-opacity=".6"/><stop offset="1" stop-color="#f4fbff" stop-opacity="0"/></radialGradient></defs>`;
     for (let c = 0; c <= 100; c += 25) s += `<text x="${F_X0 + c * F_K}" y="123" font-size="10" fill="#d9c9b8" text-anchor="middle">${c}${c ? "" : " cm"}</text>`;
-    s += `<g id="cd-${id}" data-sdrag="${id}" style="cursor:grab"><rect x="-7" y="70" width="14" height="34" rx="2" fill="#f3ede2"/><line x1="0" y1="70" x2="0" y2="63" stroke="#222" stroke-width="1.5"/><path id="cf-${id}" class="flick" d="M0,40 c9,10 8,19 0,23 c-8,-4 -9,-13 0,-23z" fill="#ff8a1f"/><rect x="-22" y="30" width="44" height="76" fill="transparent"/></g>`;
-    s += `<text x="${SC_W - 10}" y="18" font-size="11" fill="#d9c9b8" text-anchor="end">Kéo cây nến lại gần cảm biến</text>`;
+    // Điện thoại dựng đứng, mặt lưng quay về cảm biến; đèn flash ở góc trên bên trái
+    s += `<g id="cd-${id}" data-sdrag="${id}" style="cursor:grab"><rect x="-9" y="50" width="20" height="54" rx="4" fill="#2f3a44" stroke="#8fa3b3" stroke-width="1.5"/><rect x="-6" y="54" width="9" height="15" rx="2" fill="#1b232b"/><circle cx="-2" cy="58" r="2" fill="#56646f"/><circle cx="-2" cy="64" r="2" fill="#56646f"/><circle id="cf-${id}" cx="-7" cy="62" r="3.2" fill="#ffffff"/><rect x="-24" y="30" width="48" height="76" fill="transparent"/></g>`;
+    s += `<text x="${SC_W - 10}" y="18" font-size="11" fill="#d9c9b8" text-anchor="end">Bật đèn flash, kéo điện thoại lại gần cảm biến</text>`;
   } else if (p.type === "light") {
     s += `<rect id="room-${id}" width="${SC_W}" height="${SC_H}" rx="10" fill="#fff6d6"/><rect y="108" width="${SC_W}" height="24" fill="#b89b78" opacity=".6"/>`;
     s += `<rect x="24" y="16" width="120" height="84" fill="#9fd3f0" stroke="#7a6a58" stroke-width="4"/><circle cx="110" cy="38" r="10" fill="#ffd23f"/>`;
@@ -2234,7 +2235,7 @@ function updateScene(p) {
     const x = F_X0 + (p.fd ?? 40) * F_K;
     $("cd-" + id).setAttribute("transform", `translate(${x},0)`);
     $("cf-" + id).style.display = p.lit ? "" : "none";
-    const z = $("fz-" + id); z.setAttribute("transform", `translate(${x},52)`); z.style.display = p.lit ? "" : "none";
+    const z = $("fz-" + id); z.setAttribute("transform", `translate(${x - 7},62)`); z.style.display = p.lit ? "" : "none";
   } else if (p.type === "light") {
     const c = p.cur ?? 1, w = (1 - c) * 120, t = Math.max(0, Math.min(1, 1 - p.value / 600));
     $("cu-" + id).setAttribute("width", w.toFixed(1)); $("ch-" + id).setAttribute("transform", `translate(${24 + w},0)`);
@@ -2265,12 +2266,12 @@ $("ctrl").addEventListener("pointerdown", e => {
 $("ctrl").addEventListener("pointermove", scMove);
 const scEnd = () => { if (scDrag) { scDrag = null; save(); } };
 $("ctrl").addEventListener("pointerup", scEnd); $("ctrl").addEventListener("pointercancel", scEnd);
-// Nút thắp/thổi nến cho cảm biến lửa
+// Nút bật/tắt đèn flash điện thoại (giả lửa) cho cảm biến lửa
 $("ctrl").addEventListener("click", e => { const b = e.target.closest("[data-lit]"); if (!b) return; const p = C.parts.find(q => q.id === b.dataset.lit); p.lit = !p.lit; sceneValue(p); refreshInputs(); save(); });
 const SLIDERS = {
   pot: [["value", "vặn núm", 0, 1023, v => `${vn(v / 1023 * 5)} V`]],
   light: [["value", "giá trị đọc (càng sáng càng nhỏ)", 0, 676, v => `analogRead ≈ ${v}${v > 300 ? ", tối" : v < 100 ? ", rất sáng" : ""}`]],
-  flame: [["value", "cường độ lửa", 0, 100, v => v ? `${v}%, analogRead ≈ ${Math.round(676 * (1 - v / 100))}` : "không có lửa, ≈ 676"]],
+  flame: [["value", "độ sáng đèn flash (giả lửa)", 0, 100, v => v ? `${v}%, analogRead ≈ ${Math.round(676 * (1 - v / 100))}` : "đèn flash tắt, không có lửa, ≈ 676"]],
   ultra: [["value", "khoảng cách tới vật cản", 2, 250, v => v > 200 ? `${v} cm, ngoài tầm đo` : `${v} cm`]],
   dht: [["temp", "nhiệt độ", 0, 50, v => `${v} °C`], ["hum", "độ ẩm", 20, 95, v => `${v} %`]],
 };
@@ -2282,12 +2283,12 @@ function refreshInputs() {
     $("ctrl").dataset.k = want;
     $("ctrl").innerHTML = ins.map(p => p.type === "button"
       ? `<div class="it"><span>${esc(partLabel(p))}</span><button type="button" class="hold" data-hold="${p.id}">Giữ để nhấn</button></div>`
-      : sceneHTML(p) + (p.type === "flame" ? `<div class="it"><span>Nến</span><button type="button" data-lit="${p.id}" id="lit-${p.id}"></button></div>` : "") + SLIDERS[p.type].map(([f, lab, lo, hi]) => `<div class="it"><label for="sl-${p.id}-${f}">${esc(partLabel(p))}: ${lab}</label><span class="small mono" id="val-${p.id}-${f}"></span><input type="range" id="sl-${p.id}-${f}" min="${lo}" max="${hi}" value="${p[f] ?? lo}" data-slide="${p.id}" data-f="${f}"></div>`).join("")).join("");
+      : sceneHTML(p) + (p.type === "flame" ? `<div class="it"><span>Đèn flash</span><button type="button" data-lit="${p.id}" id="lit-${p.id}"></button></div>` : "") + SLIDERS[p.type].map(([f, lab, lo, hi]) => `<div class="it"><label for="sl-${p.id}-${f}">${esc(partLabel(p))}: ${lab}</label><span class="small mono" id="val-${p.id}-${f}"></span><input type="range" id="sl-${p.id}-${f}" min="${lo}" max="${hi}" value="${p[f] ?? lo}" data-slide="${p.id}" data-f="${f}"></div>`).join("")).join("");
   }
   for (const p of ins) {
     if (p.type === "button") { const b = document.querySelector(`[data-hold="${p.id}"]`); if (b) { b.classList.toggle("down", !!p.pressed); b.textContent = p.pressed ? "Đang nhấn" : "Giữ để nhấn"; } const cap = $("cap-" + p.id); if (cap) cap.setAttribute("fill", p.pressed ? "#00a6ad" : "#cc1133"); continue; }
     for (const [f, , , , fmt] of SLIDERS[p.type]) { const v = $(`val-${p.id}-${f}`); if (v) v.textContent = fmt(p[f] ?? 0); const sl = $(`sl-${p.id}-${f}`); if (sl && document.activeElement !== sl && +sl.value !== p[f]) sl.value = p[f]; }
-    updateScene(p); const lb = $("lit-" + p.id); if (lb) lb.textContent = p.lit ? "Thổi tắt" : "Thắp lửa";
+    updateScene(p); const lb = $("lit-" + p.id); if (lb) lb.textContent = p.lit ? "Tắt đèn flash" : "Bật đèn flash";
     if (p.type === "pot") { const kn = $("knob-" + p.id); if (kn) kn.setAttribute("transform", `rotate(${-135 + 270 * p.value / 1023} 0 10)`); }
     if (p.type === "flame") { const fl = $("fire-" + p.id); if (fl) fl.setAttribute("opacity", ((p.value || 0) / 100).toFixed(2)); }
   }
@@ -2570,7 +2571,7 @@ ta.addEventListener("dblclick", () => { const w = ta.value.slice(ta.selectionSta
 const QUIET = new Set(["b12", "b13", "b14", "b15"]);  // bài sửa lỗi: không tự hiện lời nhắc lộ đáp án
 const IFL = /\bif\s*\(/;
 const HINTS = {
-  b9: { 5: { a: "Thắp nến, kéo lại gần rồi xem Serial Monitor: có lửa thì số lớn lên hay nhỏ đi?", b: "Có lửa thì số NHỎ đi. Xem điều kiện ở dòng {L}: dấu so sánh và con số ngưỡng.", find: IFL, st: "flame" } },
+  b9: { 5: { a: "Bật đèn flash, kéo điện thoại lại gần rồi xem Serial Monitor: có lửa thì số lớn lên hay nhỏ đi?", b: "Có lửa thì số NHỎ đi. Xem điều kiện ở dòng {L}: dấu so sánh và con số ngưỡng.", find: IFL, st: "flame" } },
   b10: { 3: { a: "Kéo vật tới vài chỗ khác nhau. Serial Monitor có in số cm thay đổi theo không?", b: "Khoảng cách = thời gian × 0.034 / 2. Xem phép tính ở dòng {L}.", find: /0\.034/, st: "sonar" } },
   b11: { 6: { a: "Kéo vật ra xa hơn 50 cm rồi xem đèn nào sáng.", b: "Xem chuỗi if, else if bắt đầu ở dòng {L}: mức xa dùng số nào?", find: /if\s*\(\s*d\b/, st: "if" },
          7: { a: "Kéo vật vào khoảng 21 đến 50 cm rồi xem đèn nào sáng.", b: "Nhánh else if ở dòng {L} quyết định đèn vàng. Kiểm tra con số so sánh.", find: /else if/, st: "if" },
@@ -2652,7 +2653,7 @@ Object.assign(HINTS, {
   loi_nut: { 3: { a: "Giữ nút rồi xem đèn. Khi nhấn, digitalRead(12) trả về HIGH hay LOW?", b: "Nút MakerEdu: nhấn thì HIGH. Xem điều kiện ở dòng {L}.", find: IFL, st: "button" },
              4: { a: "Thả nút rồi xem đèn. Khi thả, digitalRead(12) trả về gì?", b: "Thả nút thì LOW. Điều kiện ở dòng {L} đang bật đèn khi nào?", find: IFL, st: "button" } },
   loi_bc: { 4: { a: "Không có lửa thì cảm biến đọc ra số lớn hay nhỏ? Xem Serial Monitor.", b: "Cảm biến lửa MakerEdu: không có lửa thì số LỚN (gần 676). Xem dấu so sánh ở dòng {L}.", find: IFL, st: "flame" },
-            5: { a: "Thắp nến, đưa lại gần rồi xem Serial Monitor: có lửa thì số lớn hay nhỏ?", b: "Có lửa thì số NHỎ. Điều kiện ở dòng {L} cần bật còi khi số nhỏ.", find: IFL, st: "flame" } },
+            5: { a: "Bật đèn flash, đưa điện thoại lại gần rồi xem Serial Monitor: có lửa thì số lớn hay nhỏ?", b: "Có lửa thì số NHỎ. Điều kiện ở dòng {L} cần bật còi khi số nhỏ.", find: IFL, st: "flame" } },
 });
 let CUR = { lab: null, i: 0, key: "b1" };
 const WKEY = k => "mel-work-" + k;
@@ -3171,11 +3172,11 @@ PRESETS.b8m = { week: 19, title: "Chỉ bật khi tối hẳn", text: "Đèn hà
   build: () => ({ parts: [P("S1", "light", CX - 390, CY - 40), P("L1", "led", CX + 380, CY - 60)], wires: [] }),
   goals: [need("S1", 15, "Cảm biến"), need("L1", 9, "LED"), safe, when("Chạng vạng (số 300 đến 440): đèn tắt", () => { const v = val("S1").value; return v >= 300 && v <= 440 && !lit(9); }), when("Tối hẳn (số trên 460): đèn sáng", () => val("S1").value > 460 && lit(9))] };
 // Lab 4
-Object.assign(PRESETS.m_lua, { text: "Cắm cảm biến lửa vào A0. Sang bước Viết code, chọn một dự đoán, rồi nạp. So số trên Serial Monitor khi không có lửa và khi kéo nến lại gần.",
-  predict: { q: "Kéo nến lại gần cảm biến. Số đọc được sẽ thế nào?", opts: ["Nhỏ đi so với lúc không có lửa", "Lớn lên so với lúc không có lửa", "Giữ nguyên, không thay đổi", "Luôn bằng 1023 khi có lửa"], ans: 0, why: "Với cảm biến lửa MakerEdu, không có lửa thì số lớn (khoảng 676), lửa càng gần thì số càng nhỏ." } });
-PRESETS.b9a = { week: 20, title: "Báo cháy bằng đèn", text: "Lắp cảm biến lửa ở A0, LED ở D9. Code đang chỉ báo khi nến sát cảm biến. Đo số trên Serial Monitor, rồi sửa ngưỡng để: nến cách 40 cm là đèn sáng; không có lửa thì đèn tắt.", code: "baochay_led",
+Object.assign(PRESETS.m_lua, { text: "Cắm cảm biến lửa vào A0. Sang bước Viết code, chọn một dự đoán, rồi nạp. So số trên Serial Monitor khi không có lửa và khi kéo điện thoại bật đèn flash lại gần.",
+  predict: { q: "Bật đèn flash, kéo điện thoại lại gần cảm biến. Số đọc được sẽ thế nào?", opts: ["Nhỏ đi so với lúc không có lửa", "Lớn lên so với lúc không có lửa", "Giữ nguyên, không thay đổi", "Luôn bằng 1023 khi có lửa"], ans: 0, why: "Với cảm biến lửa MakerEdu, không có lửa thì số lớn (khoảng 676), lửa càng gần thì số càng nhỏ." } });
+PRESETS.b9a = { week: 20, title: "Báo cháy bằng đèn", text: "Lắp cảm biến lửa ở A0, LED ở D9. Code đang chỉ báo khi đèn flash sát cảm biến. Đo số trên Serial Monitor, rồi sửa ngưỡng để: đèn flash cách 40 cm là LED sáng; không có lửa thì đèn tắt.", code: "baochay_led",
   build: () => ({ parts: [P("F1", "flame", CX - 390, CY - 40), P("L1", "led", CX + 380, CY - 60)], wires: [] }),
-  goals: [need("F1", 14, "Cảm biến lửa"), need("L1", 9, "LED"), safe, when("Nến cách 40 cm: đèn sáng", () => { const f = val("F1"); return f.value > 0 && Math.abs((f.fd ?? 0) - 40) <= 4 && lit(9); }), when("Không có lửa: đèn tắt", () => !val("F1").value && !lit(9))] };
+  goals: [need("F1", 14, "Cảm biến lửa"), need("L1", 9, "LED"), safe, when("Đèn flash cách 40 cm: LED sáng", () => { const f = val("F1"); return f.value > 0 && Math.abs((f.fd ?? 0) - 40) <= 4 && lit(9); }), when("Không có lửa: đèn tắt", () => !val("F1").value && !lit(9))] };
 // Lab 5
 Object.assign(PRESETS.b10, { text: "Cắm cảm biến siêu âm vào cổng D12,13. Sang bước Viết code, chọn một dự đoán, rồi nạp. Kéo vật tới vài vị trí và xem Serial Monitor.",
   predict: { q: "Vật cách cảm biến 30 cm. Serial Monitor in dòng nào?", opts: ["Khoang cach: 30 cm", "Khoang cach: 60 cm", "Khoang cach: 15 cm", "Khoang cach: 1765 cm"], ans: 0, why: "Code đổi thời gian ra cm bằng thoiGian × 0,034 ÷ 2. Chia 2 vì sóng đi tới vật rồi quay về." } });
@@ -3187,7 +3188,7 @@ Object.assign(HINTS, {
   b6m: { 3: { a: "Trong nhánh if, đèn cần làm 4 việc: bật, chờ, tắt, chờ. Nhánh if ở dòng {L} đang có mấy lệnh?", b: "Thêm vào nhánh if: delay(200); digitalWrite(9, LOW); delay(200); giống code Blink của Lab 1.", find: IFL, st: "delay" } },
   b7r: { 3: { a: "Kéo thanh biến trở hết về bên trái rồi xem Serial Monitor.", b: "Biến trở ở hết một đầu thì analogRead(A2) gần 0. Kéo thanh hết cỡ, không dừng ở giữa.", find: /analogRead/, st: "pot" }, 4: { a: "Kéo thanh biến trở hết về bên phải rồi xem Serial Monitor.", b: "Đầu kia của biến trở cho số gần 1023. Kéo thanh hết cỡ.", find: /analogRead/, st: "pot" } },
   b8m: { 3: { a: "Kéo rèm cho số ở khoảng 350 rồi nhìn đèn. Điều kiện ở dòng {L} đang dùng ngưỡng nào?", b: "Ngưỡng 300 làm đèn bật quá sớm. Chọn ngưỡng nằm giữa 440 và 460, ví dụ 450.", find: IFL, st: "threshold" }, 4: { a: "Kéo rèm đóng hết, tắt đèn trần cho thật tối. Đèn có sáng không?", b: "Tối hẳn thì số lớn hơn 460. Điều kiện ở dòng {L} phải đúng với số đó.", find: IFL, st: "threshold" } },
-  b9a: { 3: { a: "Kéo nến tới vạch 40 cm, đọc số trên Serial Monitor. Số đó có nhỏ hơn ngưỡng ở dòng {L} không?", b: "Nến cách 40 cm cho số khoảng 270. Ngưỡng ở dòng {L} phải lớn hơn số đó nhưng nhỏ hơn số lúc không có lửa (676).", find: IFL, st: "flame" }, 4: { a: "Tắt nến rồi xem Serial Monitor in số bao nhiêu.", b: "Không có lửa thì số khoảng 676. Ngưỡng phải nhỏ hơn 676 để đèn tắt.", find: IFL, st: "flame" } },
+  b9a: { 3: { a: "Kéo điện thoại tới vạch 40 cm, đọc số trên Serial Monitor. Số đó có nhỏ hơn ngưỡng ở dòng {L} không?", b: "Đèn flash cách 40 cm cho số khoảng 270. Ngưỡng ở dòng {L} phải lớn hơn số đó nhưng nhỏ hơn số lúc không có lửa (676).", find: IFL, st: "flame" }, 4: { a: "Tắt đèn flash rồi xem Serial Monitor in số bao nhiêu.", b: "Không có lửa thì số khoảng 676. Ngưỡng phải nhỏ hơn 676 để đèn tắt.", find: IFL, st: "flame" } },
   b10m: { 3: { a: "Kéo vật tới khoảng 20 cm. Đèn có sáng không? Xem điều kiện ở dòng {L}.", b: "Điều kiện khoangCach < 10 chỉ đúng khi vật rất sát. Đổi 10 thành số phù hợp với yêu cầu 30 cm.", find: /if \(khoangCach/, st: "sonar" }, 4: { a: "Kéo vật ra 40 cm. Đèn có tắt không?", b: "Từ 30 cm trở ra thì điều kiện ở dòng {L} phải sai.", find: /if \(khoangCach/, st: "sonar" } },
 });
 // Bài nhóm Lab 2–5: chỉ kiểm tra sơ đồ
