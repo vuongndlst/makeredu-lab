@@ -42,20 +42,15 @@ function labCode(name, cls, labId, date, score) {
 }
 
 // ---------- Chế độ giáo viên (NDV, HMH) ----------
-// Mã giáo viên chỉ lưu dạng băm trong js/gv.js (tạo bằng _nguon/dat_ma_gv.py).
-// Web tĩnh nên đây chỉ chặn học sinh vô tình vào, không phải bảo mật thật.
+// Gõ họ tên là NDV hoặc HMH (chữ hoa hay thường đều được) và chọn lớp bất kỳ ở màn hình bắt đầu Lab,
+// hoặc chọn tên ở trang kiemtra.html: mở mọi lab, mọi bước, hiện đáp án. Không có mã (thầy chốt 03/12/2026).
 const GV_KEY = "mel-gv", GV_LIST = ["NDV", "HMH"];
-function gvWho() { try { const g = JSON.parse(localStorage.getItem(GV_KEY) || "null"); return g && typeof GV_HASH === "object" && GV_HASH[g.who] && GV_HASH[g.who] === g.h ? g.who : ""; } catch (_) { return ""; } }
+const gvTen = s => GV_LIST.find(w => w === String(s || "").trim().toUpperCase()) || "";
+function gvWho() { try { const g = JSON.parse(localStorage.getItem(GV_KEY) || "null"); return g && GV_LIST.includes(g.who) ? g.who : ""; } catch (_) { return ""; } }
 function isGV() { return !!gvWho(); }
-async function gvHash(who, code) {
-  const enc = new TextEncoder(), key = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("makeredu-gv|" + who), iterations: 200000 }, key, 256);
-  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
-}
-async function gvLogin(who, code) {
-  if (typeof GV_HASH !== "object" || !GV_HASH[who]) return false;
-  const h = await gvHash(who, code); if (h !== GV_HASH[who]) return false;
-  try { localStorage.setItem(GV_KEY, JSON.stringify({ who, h })); } catch (_) { return false; }
+function gvLogin(who) {
+  if (!GV_LIST.includes(who)) return false;
+  try { localStorage.setItem(GV_KEY, JSON.stringify({ who })); } catch (_) { return false; }
   return true;
 }
 function gvLogout() { try { localStorage.removeItem(GV_KEY); } catch (_) { } }

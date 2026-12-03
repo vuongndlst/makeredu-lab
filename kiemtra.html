@@ -29,7 +29,6 @@ p { margin: 0; color: var(--muted); font-size: 14px; } a { color: var(--accent);
   <p>Mở mọi lab, mọi bước, mọi mức bài nhóm mà không cần làm bài trước; trắc nghiệm hiện đáp án, gợi ý code mở hết.</p>
   <form id="gv">
     <label>Giáo viên<select id="gvw"></select></label>
-    <label>Mã giáo viên<input id="gvc" type="password" autocomplete="current-password" required></label>
     <button type="submit" style="font:inherit;font-weight:700;padding:9px;border-radius:8px;border:0;background:var(--accent);color:#fff;cursor:pointer">Vào chế độ giáo viên</button>
   </form>
   <div id="gvr" class="res" hidden role="status"></div>
@@ -83,9 +82,7 @@ function gvShow() { const w = gvWho(), r = $("gvr"); r.hidden = !w; r.className 
 gvShow();
 $("gv").addEventListener("submit", async e => {
   e.preventDefault(); const r = $("gvr");
-  if (!window.crypto || !crypto.subtle) { r.hidden = false; r.className = "res bad"; r.textContent = "Trình duyệt này chưa hỗ trợ. Mở web bằng đường link https."; return; }
-  const ok = await gvLogin($("gvw").value, $("gvc").value); $("gvc").value = "";
-  if (ok) { gvShow(); location.reload(); } else { r.hidden = false; r.className = "res bad"; r.textContent = Object.keys(typeof GV_HASH === "object" ? GV_HASH : {}).length ? "Mã không đúng." : "Chưa đặt mã giáo viên. Chạy _nguon/dat_ma_gv.py trên máy thầy rồi đăng lại web."; }
+  if (gvLogin($("gvw").value)) { gvShow(); location.reload(); } else { r.hidden = false; r.className = "res bad"; r.textContent = "Trình duyệt đang chặn lưu dữ liệu. Tắt chế độ ẩn danh rồi thử lại."; }
 });
 $("g").addEventListener("input", gcheck); $("f").addEventListener("submit", e => { e.preventDefault(); check(); });
 </script>

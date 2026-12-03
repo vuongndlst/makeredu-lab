@@ -2796,6 +2796,11 @@ function showGate(lab, edit) {
   $("gateF").onsubmit = e => {
     e.preventDefault();
     const nm = $("gName").value.trim().replace(/\s+/g, " "), cl = $("gCl").value;
+    const gv = gvTen(nm);
+    if (gv) {
+      if (!cl) { $("gateMsg").textContent = "Chọn một lớp bất kỳ."; $("gCl").focus(); return; }
+      gvLogin(gv); setProg(p => { p.name = gv; p.cls = cl; }); location.reload(); return;
+    }
     if (nm.split(" ").length < 2) { $("gateMsg").textContent = "Gõ đủ họ và tên, ví dụ Nguyễn Minh An."; $("gName").focus(); return; }
     if (!cl) { $("gateMsg").textContent = "Chọn lớp của con."; $("gCl").focus(); return; }
     setProg(p => { p.name = nm; p.cls = cl; }); route();
