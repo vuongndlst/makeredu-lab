@@ -404,6 +404,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
 <script src="js/sotay-data.js"></script>
 <script src="js/lab-content.js"></script>
 <script src="js/lab-notes.js"></script>
+<script src="js/xuong.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -2041,7 +2042,7 @@ const PRESETS = {
   p2: { week: 22, title: "TechSense Guard", text: "Cảnh báo khi có người đến gần khu vực nguy hiểm. Siêu âm D12,13; LED D9; còi D11.", code: "guard", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 60), P("L1", "led", CX + 380, CY - 100), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [] }), goals: [need("U1", 12, "Siêu âm"), need("L1", 9, "LED"), need("Z1", 11, "Còi"), safe, ran, when("Có người dưới 50 cm: còi kêu", () => val("U1").value < 50 && lit(11))] },
   p3: { week: 22, title: "TechSense Helmet", text: "Mũ cảnh báo vật cản cho người khiếm thị. Siêu âm D12,13; động cơ rung D9; còi D11.", code: "helmet", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 60), P("V1", "vibe", CX + 380, CY - 100), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [] }), goals: [need("U1", 12, "Siêu âm"), need("V1", 9, "Động cơ rung"), need("Z1", 11, "Còi"), safe, ran, when("Vật cản gần thì mũ rung", () => val("U1").value < 100 && lit(9))] },
   p4: { week: 22, title: "TechSense Weather", text: "Trạm môi trường mini. DHT11 ở D10, màn hình LCD ở cổng I2C, LED D9, còi D11.", code: "weather", build: () => ({ parts: [P("H1", "dht", CX - 390, CY + 120), P("D1", "lcd", CX - 340, CY - 180), P("L1", "led", CX + 380, CY - 100), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [] }), goals: [need("H1", 10, "DHT11"), need("D1", 18, "Màn hình LCD"), need("L1", 9, "LED"), need("Z1", 11, "Còi"), safe, ran, when("Màn hình hiện nhiệt độ", () => lcdState && lcdState.lines.join("").includes(String(val("H1").temp)))] },
-  free: { week: 0, title: "Tự do", text: "Lắp mạch tuỳ ý, viết code và chạy thử.", code: "blink", build: () => ({ parts: [], wires: [] }), goals: [safe, ran] },
+  free: { week: 0, title: "Bàn trống", text: "Lắp mạch tuỳ ý, viết code và chạy thử. Muốn có bài để làm: chọn ở khung phía trên.", code: "blink", build: () => ({ parts: [], wires: [] }), goals: [safe, ran] },
 };
 const WEEKS = { 18: "Tuần 18: LED", 19: "Tuần 19: nút nhấn, biến trở, ánh sáng", 20: "Tuần 20: báo cháy, siêu âm", 21: "Tuần 21: cảnh báo, sửa lỗi", 22: "Tuần 22–24: dự án FeelTech", 0: "Khác" };
 const PRESET_NAMES = {};
@@ -2710,7 +2711,7 @@ function route() {
     while (i > 0 && !missionUnlocked(lab, i)) i--;
     openMission(lab, i); return;
   }
-  openMission(null, 0, PRESETS[h] && (/^p\d$/.test(h) || h === "free") ? h : "free");
+  openMission(null, 0, PRESETS[h] && (/^p\d$/.test(h) || h === "free" || /^x_/.test(h)) ? h : "free");
 }
 window.addEventListener("hashchange", route);
 
@@ -2775,7 +2776,7 @@ function openLearn(lab, key) {
   const LC = LAB_CONTENT[lab.id];
   if (!LC) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Lab này chưa có nội dung ${key.startsWith("t:") ? "lý thuyết" : "trắc nghiệm"}.</p></div></div>`; return; }
   if (key.startsWith("t:")) { const pr = getProg(), reached = ((pr.theory || {})[lab.id] || 0); renderTheory(lab, LC, missionDone(key) ? 0 : reached); }
-  else if (key.startsWith("g:")) renderNotes(lab);
+  else if (key.startsWith("g:")) renderGhiBai(lab);
   else renderQuiz(lab, LC);
 }
 
@@ -2911,7 +2912,7 @@ function hlCode(src) {
 }
 
 // ---------- Ghi bài vào vở (trước trắc nghiệm) ----------
-function renderNotes(lab) {
+function renderGhiBai(lab) {
   const N = (typeof LAB_NOTES !== "undefined" && LAB_NOTES[lab.id]), key = "g:" + lab.id, done = missionDone(key);
   if (!N) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Lab này chưa có phần ghi bài.</p></div></div>`; return; }
   const part = P => `<section class="np${P.code ? " nexample" : ""}"><h3>${esc(P.h)}</h3>`
@@ -3223,6 +3224,7 @@ function bindObjSim(S) {
   } else { const i = $("osIn"); i.addEventListener("input", () => draw(+i.value)); draw(+i.value); }
 }
 
+if (typeof xuongInstall === "function") xuongInstall();
 route();
 renderGutter();
 requestAnimationFrame(() => { fit(); resize(); });
