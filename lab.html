@@ -66,6 +66,9 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
 #svg2d, #c3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #c3d { background: #0b1210; }
 .ov { position: absolute; display: flex; gap: 6px; align-items: center; }
+.wtip { position: absolute; z-index: 30; max-width: 300px; background: #fffbe6; color: #3a2a00; border: 1.5px solid #e0b100; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,.25); pointer-events: none; display: grid; gap: 6px; }
+.wtip b { font-size: 13px; } .wtip p { margin: 0; } .wtip .fx { color: #0b5d3b; } .wtip .fx::before { content: "Cách sửa: "; font-weight: 700; }
+.issue .fx { display: block; margin-top: 3px; color: #0b5d3b; font-size: 13px; } .issue .fx::before { content: "Cách sửa: "; font-weight: 700; }
 .ov.tl { left: 10px; top: 10px; } .ov.tr { right: 10px; top: 10px; } .ov.br { right: 10px; bottom: 10px; } .ov.bl { left: 10px; bottom: 10px; right: 150px; }
 .ov button { background: rgba(10,22,18,.78); color: #eaf2ef; border-color: rgba(255,255,255,.18); padding: 6px 11px; }
 .seg { display: inline-flex; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,.18); }
@@ -348,6 +351,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
       <div class="ov bl"><span class="hint" id="hint"></span></div>
       <div class="ov br" id="zoomBox"><button id="zout" aria-label="Thu nhỏ">−</button><button id="zin" aria-label="Phóng to">+</button><button id="zfit">Vừa khung</button></div>
       <div class="toast" id="toast" hidden role="status"></div>
+      <div class="wtip" id="wtip" hidden role="tooltip"></div>
     </section>
 
     <aside class="panel">
@@ -432,15 +436,22 @@ const pinName = p => p >= 14 ? "A" + (p - 14) : "D" + p;
 const MOD = 2.4, CONN_Z = -0.95;
 const FOUR = new Set(["ultra", "lcd"]), modPins = t => FOUR.has(t) ? P4 : P3;
 const ROLE_LABEL = { ultra: { S: "Echo", T: "Trig" }, lcd: { S: "SDA", T: "SCL" } }, ROLE_SHORT = { ultra: { S: "E", T: "T" }, lcd: { S: "DA", T: "CL" } };
-const DEF = { light: 140, flame: 0, ultra: 100 };
+const DEF = { light: 140, flame: 0, ultra: 100, sound: 8, ntc: 28, gas: 5, alcohol: 5, rain: 0, line: 85, irobs: 0 };
 const TYPES = {
   led: { name: "LED", out: true }, buzzer: { name: "Còi", out: true }, button: { name: "Nút nhấn", inp: true },
   pot: { name: "Biến trở", inp: true }, light: { name: "Cảm biến ánh sáng", inp: true },
   flame: { name: "Cảm biến lửa", inp: true }, ultra: { name: "Siêu âm", inp: true }, dht: { name: "DHT11", inp: true },
   vibe: { name: "Động cơ rung", out: true }, lcd: { name: "Màn hình LCD", out: true, lcd: true },
+  sound: { name: "Âm thanh", inp: true }, ntc: { name: "Nhiệt độ NTC", inp: true },
+  gas: { name: "Khí gas", inp: true }, alcohol: { name: "Nồng độ cồn", inp: true },
+  rain: { name: "Cảm biến mưa", inp: true }, line: { name: "Dò line", inp: true },
+  irobs: { name: "Vật cản", inp: true },
 };
+// Cảm biến analog 0..100 (%, °C) -> analogRead 0..676 (module MakerEdu ra 0..3,3 V)
+const GEN_A = { sound: 1, ntc: 1, gas: 1, alcohol: 1, rain: 1, line: 1 };
+const genRead = v => Math.round(6.76 * Math.max(0, Math.min(100, v ?? 0)));
 const LED_COLORS = { red: ["#ff3b30", 0xff3b30, "đỏ"], yellow: ["#ffd23f", 0xffc61a, "vàng"], green: ["#34d058", 0x34d058, "xanh"], blue: ["#3b8bff", 0x3b8bff, "xanh dương"] };
-const TRAY = [{ type: "led", color: "red" }, { type: "led", color: "yellow" }, { type: "led", color: "green" }, { type: "buzzer" }, { type: "button" }, { type: "pot" }, { type: "light" }, { type: "vibe" }, { type: "flame" }, { type: "ultra" }, { type: "dht" }, { type: "lcd" }];
+const TRAY = [{ type: "led", color: "red" }, { type: "led", color: "yellow" }, { type: "led", color: "green" }, { type: "led", color: "blue" }, { type: "buzzer" }, { type: "button" }, { type: "pot" }, { type: "light" }, { type: "vibe" }, { type: "flame" }, { type: "ultra" }, { type: "dht" }, { type: "sound" }, { type: "ntc" }, { type: "gas" }, { type: "alcohol" }, { type: "rain" }, { type: "line" }, { type: "irobs" }, { type: "lcd" }];
 const partLabel = p => p.type === "led" ? "LED " + LED_COLORS[p.color][2] : TYPES[p.type].name;
 
 /* =====================================================================
@@ -477,36 +488,36 @@ function analyze() {
   for (const r in nets) for (const n of nets[r].nodes) { if (n === "#5V") nets[r].v5 = true; if (n === "#GND") nets[r].gnd = true; if (n.startsWith("#P")) nets[r].pins.push(+n.slice(2)); }
   for (const w of C.wires) nets[find(w.a)].wires.push(w.id);
   const netOf = n => nets[find(n)];
-  const issues = [], mods = {}, badWires = new Set(), flag = net => net.wires.forEach(id => badWires.add(id));
+  const issues = [], mods = {}, badWires = new Set(), wireWhy = {}, flag = (net, why) => net.wires.forEach(id => { badWires.add(id); if (why && !wireWhy[id]) wireWhy[id] = why; }), flagN = (node, why) => C.wires.forEach(w => { if (w.a === node || w.b === node) { badWires.add(w.id); if (why && !wireWhy[w.id]) wireWhy[w.id] = why; } });
   let short = false;
   for (const r in nets) {
     const net = nets[r];
-    if (net.v5 && net.gnd) { short = true; flag(net); issues.push({ lv: "err", head: "Chập mạch", msg: "5V đang nối thẳng với GND. Tìm dây tô đỏ nối V với G, kéo đầu dây ra chỗ khác hoặc xoá." }); }
-    else if (net.pins.length && (net.v5 || net.gnd)) { flag(net); issues.push({ lv: "err", head: `Chân ${net.pins.map(pinName).join(", ")}`, msg: `Chân tín hiệu nối thẳng vào ${net.v5 ? "5V" : "GND"}. Khi chân xuất ${net.v5 ? "LOW" : "HIGH"} sẽ chập mạch.` }); }
-    if (net.pins.length > 1) { flag(net); issues.push({ lv: "warn", head: "Hai chân dính nhau", msg: `Chân ${net.pins.map(pinName).join(" và ")} bị nối với nhau.` }); }
+    if (net.v5 && net.gnd) { short = true; flag(net, "Chập mạch: dây này nối 5V với GND."); issues.push({ lv: "err", head: "Chập mạch", msg: "5V đang nối thẳng với GND. Tìm dây tô đỏ nối V với G, kéo đầu dây ra chỗ khác hoặc xoá." }); }
+    else if (net.pins.length && (net.v5 || net.gnd)) { flag(net, `Dây này nối chân tín hiệu ${net.pins.map(pinName).join(", ")} thẳng vào ${net.v5 ? "5V" : "GND"}.`); issues.push({ lv: "err", head: `Chân ${net.pins.map(pinName).join(", ")}`, msg: `Chân tín hiệu nối thẳng vào ${net.v5 ? "5V" : "GND"}. Khi chân xuất ${net.v5 ? "LOW" : "HIGH"} sẽ chập mạch.` }); }
+    if (net.pins.length > 1) { flag(net, `Dây này nối chân ${net.pins.map(pinName).join(" và ")} với nhau.`); issues.push({ lv: "warn", head: "Hai chân dính nhau", msg: `Chân ${net.pins.map(pinName).join(" và ")} bị nối với nhau.` }); }
   }
   for (const part of C.parts) {
     const nV = netOf(`${part.id}:V`), nG = netOf(`${part.id}:G`), nS = netOf(`${part.id}:S`), used = n => n.nodes.length > 1;
     const m = { powered: false, reversed: false, pin: null, pin2: null, sFixed: null, ok: false, msgs: [] }, L = partLabel(part), bad = m.msgs;
-    if (nV.gnd && !nV.v5 && nG.v5 && !nG.gnd) { m.reversed = true; flag(nV); flag(nG); bad.push(["err", "Cắm ngược V và G (đảo cực). Module không chạy; mạch thật có thể hỏng."]); }
+    if (nV.gnd && !nV.v5 && nG.v5 && !nG.gnd) { m.reversed = true; flagN(`${part.id}:V`, `${L}: dây ở chân V đang nối GND.`); flagN(`${part.id}:G`, `${L}: dây ở chân G đang nối 5V.`); bad.push(["err", "Cắm ngược V và G (đảo cực). Module không chạy; mạch thật có thể hỏng."]); }
     else if (!(nV.v5 && nV.gnd)) {
       if (!used(nV)) bad.push(["warn", "Chưa nối chân V (5V)."]);
-      else if (nV.gnd) { flag(nV); bad.push(["err", "Chân V đang nối vào GND. V phải nối 5V."]); }
+      else if (nV.gnd) { flagN(`${part.id}:V`, `${L}: chân V đang nối vào GND.`); bad.push(["err", "Chân V đang nối vào GND. V phải nối 5V."]); }
       else if (!nV.v5) bad.push(["warn", "Chân V chưa nối tới 5V của shield."]);
       if (!used(nG)) bad.push(["warn", "Chưa nối chân G (Ground)."]);
-      else if (nG.v5) { flag(nG); bad.push(["err", "Chân G đang nối vào 5V. G phải nối GND."]); }
+      else if (nG.v5) { flagN(`${part.id}:G`, `${L}: chân G đang nối vào 5V.`); bad.push(["err", "Chân G đang nối vào 5V. G phải nối GND."]); }
       else if (!nG.gnd) bad.push(["warn", "Chân G chưa nối tới GND của shield."]);
     }
     m.powered = nV.v5 && !nV.gnd && nG.gnd && !nG.v5;
     if (!used(nS)) bad.push(["warn", `Chưa nối chân ${(ROLE_LABEL[part.type] || {}).S || "S"} (tín hiệu).`]);
     else if (nS.pins.length === 1) m.pin = nS.pins[0];
-    else if (nS.v5 || nS.gnd) { m.sFixed = nS.v5 ? 1 : 0; if (TYPES[part.type].inp) flag(nS); bad.push([TYPES[part.type].inp ? "err" : "warn", `Chân S nối thẳng vào ${nS.v5 ? "5V" : "GND"}, code không điều khiển được.`]); }
+    else if (nS.v5 || nS.gnd) { m.sFixed = nS.v5 ? 1 : 0; if (TYPES[part.type].inp) flagN(`${part.id}:S`, `${L}: chân S nối thẳng vào ${nS.v5 ? "5V" : "GND"}.`); bad.push([TYPES[part.type].inp ? "err" : "warn", `Chân S nối thẳng vào ${nS.v5 ? "5V" : "GND"}, code không điều khiển được.`]); }
     else if (!nS.pins.length) bad.push(["warn", "Chân S chưa nối tới chân tín hiệu nào trên shield."]);
     if (FOUR.has(part.type)) {
       const nT = netOf(`${part.id}:T`), RL = ROLE_LABEL[part.type];
       if (!used(nT)) bad.push(["warn", `Chưa nối chân ${RL.T}.`]);
       else if (nT.pins.length === 1) m.pin2 = nT.pins[0];
-      else if (nT.v5 || nT.gnd) { flag(nT); bad.push(["err", `Chân ${RL.T} nối thẳng vào ${nT.v5 ? "5V" : "GND"}.`]); }
+      else if (nT.v5 || nT.gnd) { flagN(`${part.id}:T`, `${L}: chân ${RL.T} nối thẳng vào ${nT.v5 ? "5V" : "GND"}.`); bad.push(["err", `Chân ${RL.T} nối thẳng vào ${nT.v5 ? "5V" : "GND"}.`]); }
       if (part.type === "lcd" && m.pin !== null && (m.pin !== 18 || m.pin2 !== 19)) bad.push(["err", "Màn hình LCD phải cắm vào cổng I2C (SDA là A4, SCL là A5)."]);
     }
     if (!used(nV) && !used(nG) && !used(nS)) bad.splice(0, bad.length, ["warn", "Chưa nối dây. Kéo đầu cắm trắng tới một cổng trên shield."]);
@@ -515,7 +526,7 @@ function analyze() {
     for (const [lv, msg] of bad) issues.push({ lv, head: L, msg });
     mods[part.id] = m;
   }
-  return { short, issues, mods, badWires, netOf, pinNet: p => netOf("#P" + p) };
+  return { short, issues, mods, badWires, wireWhy, netOf, pinNet: p => netOf("#P" + p) };
 }
 
 /* =====================================================================
@@ -1077,6 +1088,8 @@ function inputSource(p) {
     if (part.type === "flame") return Math.round(676 * (1 - (part.value ?? 0) / 100));
     if (part.type === "light") return Math.round(Math.min(676, part.value ?? 140));
     if (part.type === "ultra" || part.type === "dht") return 0;
+    if (part.type === "irobs") return part.lit ? 0 : 1023;  // có vật cản: LOW
+    if (GEN_A[part.type]) return genRead(part.value);
     return Math.round(part.value ?? 512);
   }
   return null;
@@ -1149,6 +1162,32 @@ function wokwiLed(id, color) {
 <ellipse id="core-${id}" cx="7" cy="9" rx="4" ry="4" fill="#fff" opacity="0" filter="url(#blur2)"/>
 </g>`;
 }
+
+// ----- Cách sửa cho từng lỗi lắp mạch -----
+function fixOf(msg) {
+  const R = [
+    [/Chập mạch|5V đang nối thẳng với GND|nối 5V với GND/, "Bấm vào dây tô đỏ rồi bấm Xoá, hoặc kéo đầu dây sang đúng chân. V chỉ nối với V, G chỉ nối với G."],
+    [/Cắm ngược V và G|chân V đang nối GND|chân G đang nối 5V/, "Đổi chỗ hai dây: chân V của module nối chân V (5V) của cổng, chân G nối chân G (GND)."],
+    [/Chân V đang nối vào GND|chân V đang nối vào GND/, "Kéo đầu dây ở chân V sang chân V của cổng trên shield."],
+    [/Chân G đang nối vào 5V|chân G đang nối vào 5V/, "Kéo đầu dây ở chân G sang chân G của cổng trên shield."],
+    [/Chưa nối chân V|Chân V chưa nối/, "Kéo một dây từ chân V của module tới chân V của cùng cổng với chân S."],
+    [/Chưa nối chân G|Chân G chưa nối/, "Kéo một dây từ chân G của module tới chân G của cùng cổng với chân S."],
+    [/Chưa nối dây/, "Kéo đầu cắm trắng của module thả vào một cổng trên shield. Ba dây G, V, S tự nối đúng."],
+    [/Chưa nối chân (S|Echo|SDA)/, "Nối chân tín hiệu của module tới chân S của một cổng."],
+    [/Chưa nối chân (Trig|SCL)/, "Module 4 chân phải cắm vào cổng 4 chân. Kéo đầu cắm trắng vào cổng D12,13 (siêu âm) hoặc I2C (màn hình)."],
+    [/nối thẳng vào (5V|GND)|thẳng vào (5V|GND)/, "Chuyển đầu dây tín hiệu sang chân S của cổng. Không cắm dây tín hiệu vào V hay G."],
+    [/chưa nối tới chân tín hiệu/, "Nối tiếp dây tới chân S của một cổng trên shield."],
+    [/nối với nhau|Hai chân dính nhau/, "Mỗi chân tín hiệu chỉ nối một module. Xoá dây nối hai cổng với nhau."],
+    [/cổng I2C/, "Kéo đầu cắm của màn hình sang cổng I2C (SDA là A4, SCL là A5)."],
+    [/Nhiệm vụ cần/, "Kéo đầu cắm trắng sang đúng cổng, hoặc sửa số chân trong code cho khớp."],
+  ];
+  for (const [re, f] of R) if (re.test(msg)) return f;
+  return "";
+}
+function taskPin(id) {
+  try { const g = (PRESETS[presetKey].goals || []).find(x => x.nid === id); return g ? g.npin : null; } catch (_) { return null; }
+}
+const tipData = (head, lines) => `data-tip="${esc(JSON.stringify({ h: head, l: lines.map(t => [t, fixOf(t)]) }))}"`;
 function partSVG(p) {
   const h = MOD * K2 / 2, hw = p.type === "lcd" ? 150 : h, RS = ROLE_SHORT[p.type] || {}, on = sel && sel.kind === "part" && sel.id === p.id, cz = CONN_Z * K2, m = ANA && ANA.mods[p.id];
   let s = `<g class="part" transform="translate(${p.x},${p.y})">`;
@@ -1175,19 +1214,48 @@ function partSVG(p) {
   else if (p.type === "ultra") s += `<g pointer-events="none">${[-34, 34].map(x => `<circle cx="${x}" cy="14" r="24" fill="#c9ced2" stroke="#888"/><circle cx="${x}" cy="14" r="17" fill="#2b2f33"/><circle cx="${x}" cy="14" r="17" fill="none" stroke="#555" stroke-dasharray="2 3"/>`).join("")}<text x="-34" y="50" fill="#bbb" font-size="10" text-anchor="middle">T</text><text x="34" y="50" fill="#bbb" font-size="10" text-anchor="middle">R</text></g>`;
   else if (p.type === "dht") s += `<g pointer-events="none"><rect x="-22" y="-14" width="44" height="54" rx="4" fill="#2c7be5"/>${[0, 1, 2, 3, 4].map(k => `<rect x="-16" y="${-8 + k * 10}" width="32" height="4" fill="#1b4f99"/>`).join("")}</g>`;
   else if (p.type === "vibe") s += `<g id="vib-${p.id}" pointer-events="none"><circle cx="0" cy="12" r="22" fill="#c4c8cc" stroke="#777"/><circle cx="0" cy="12" r="15" fill="none" stroke="#999"/><path d="M-36,0 q-6,12 0,24 M36,0 q6,12 0,24 M-46,-6 q-9,18 0,36 M46,-6 q9,18 0,36" stroke="#f2c230" stroke-width="3" fill="none" id="vibw-${p.id}" opacity="0"/></g><g id="vibt-${p.id}" opacity="0" pointer-events="none"><rect x="-44" y="-52" width="88" height="22" rx="11" fill="#f2c230"/><text x="0" y="-36" text-anchor="middle" font-size="13" font-weight="800" fill="#1a1a1a">ĐANG RUNG</text></g>`;
+  else if (p.type === "sound") s += `<g pointer-events="none"><circle cx="0" cy="10" r="17" fill="#c9ced2" stroke="#888"/><circle cx="0" cy="10" r="11" fill="#2b2f33"/>${[0, 1, 2, 3].map(k => `<line x1="${-7 + k * 4.7}" y1="3" x2="${-7 + k * 4.7}" y2="17" stroke="#555" stroke-width="1.5"/>`).join("")}<g id="lvl-${p.id}" opacity="${(p.value || 0) / 100}" stroke="#7fd1ff" stroke-width="3" fill="none"><path d="M-28,0 q-7,10 0,20 M28,0 q7,10 0,20 M-38,-6 q-10,16 0,32 M38,-6 q10,16 0,32"/></g></g>`;
+  else if (p.type === "gas" || p.type === "alcohol") s += `<g pointer-events="none"><circle cx="0" cy="10" r="24" fill="#b9bfc4" stroke="#777"/><circle cx="0" cy="10" r="17" fill="#6f757c"/>${[-8, 0, 8].map(k => `<line x1="${k}" y1="-5" x2="${k}" y2="25" stroke="#9aa0a6" stroke-width="1.5"/><line x1="-15" y1="${10 + k}" x2="15" y2="${10 + k}" stroke="#9aa0a6" stroke-width="1.5"/>`).join("")}<circle id="lvl-${p.id}" cx="0" cy="10" r="24" fill="${p.type === "gas" ? "#9be15d" : "#e0a3ff"}" opacity="${(p.value || 0) / 140}"/><text x="0" y="-22" fill="#ddd" font-size="11" font-weight="700" text-anchor="middle">${p.type === "gas" ? "MQ-2" : "MQ-3"}</text></g>`;
+  else if (p.type === "ntc") s += `<g pointer-events="none"><line x1="-6" y1="26" x2="-6" y2="8" stroke="#bbb" stroke-width="2"/><line x1="6" y1="26" x2="6" y2="8" stroke="#bbb" stroke-width="2"/><circle id="lvl-${p.id}" cx="0" cy="4" r="9" fill="#2e7d4f" stroke="#145c33"/><text x="0" y="-12" fill="#ddd" font-size="11" font-weight="700" text-anchor="middle">NTC</text></g>`;
+  else if (p.type === "rain") s += `<g pointer-events="none"><rect x="-30" y="-16" width="60" height="48" rx="3" fill="#1f5fa8"/>${[0, 1, 2, 3, 4].map(k => `<rect x="-24" y="${-10 + k * 9}" width="48" height="3" fill="#c9a24a"/>`).join("")}<g id="lvl-${p.id}" opacity="${(p.value || 0) / 100}" fill="#9fdcff">${[[-14, -4], [6, 4], [-4, 16], [16, 20], [-20, 22]].map(([x, y]) => `<path d="M${x},${y - 6} q5,7 0,10 q-5,-3 0,-10z"/>`).join("")}</g></g>`;
+  else if (p.type === "line") s += `<g pointer-events="none"><rect x="-16" y="-6" width="32" height="32" rx="2" fill="#0d0d0d" stroke="#555"/><circle cx="-7" cy="10" r="5" fill="#3a5bd9"/><circle cx="7" cy="10" r="5" fill="#222" stroke="#666"/><rect id="lvl-${p.id}" x="-30" y="34" width="60" height="8" rx="2" fill="#fff" opacity="${(p.value ?? 85) / 100}" stroke="#777"/></g>`;
+  else if (p.type === "irobs") s += `<g pointer-events="none"><circle cx="-14" cy="10" r="8" fill="#e8eef2" stroke="#888"/><circle cx="14" cy="10" r="8" fill="#111" stroke="#666"/><rect x="-6" y="-14" width="12" height="10" rx="2" fill="#1f5fa8"/><circle id="lvl-${p.id}" cx="0" cy="-22" r="4" fill="${p.lit ? "#ff3b30" : "#3a0d0a"}"/></g>`;
   else if (p.type === "lcd") s += `<rect id="lcdbg-${p.id}" x="-124" y="-22" width="248" height="68" rx="4" fill="#1f3a18" stroke="#0d1a0a" stroke-width="3" pointer-events="none"/><text id="lcd0-${p.id}" x="-116" y="4" fill="#0e2408" font-size="22" font-family="JetBrains Mono, Consolas, monospace" style="white-space:pre" pointer-events="none"></text><text id="lcd1-${p.id}" x="-116" y="36" fill="#0e2408" font-size="22" font-family="JetBrains Mono, Consolas, monospace" style="white-space:pre" pointer-events="none"></text>`;
   s += `<text x="0" y="${h - 10}" fill="#e8e8e8" font-size="14" font-weight="700" text-anchor="middle" pointer-events="none">${esc(partLabel(p))}</text>`;
   if (m) {
-    const col = m.lv === "err" ? "#c23a2e" : m.lv === "warn" ? "#d08b12" : "#1d8450", ch = m.lv === "ok" ? "✓" : "!";
-    const tip = m.lv === "ok" ? `Đúng: tín hiệu ở chân ${pinName(m.pin)}` : m.msgs.map(x => x[1]).join(" ");
-    s += `<g transform="translate(${hw - 2},${-h + 2})"><circle r="13" fill="${col}" stroke="#fff" stroke-width="2"/><text y="5" fill="#fff" font-size="15" font-weight="800" text-anchor="middle" pointer-events="none">${ch}</text><title>${esc(tip)}</title></g>`;
+    const lines = m.msgs.map(x => x[1]), tp = taskPin(p.id);
+    if (m.ok && tp != null && m.pin !== tp) lines.push(`Nhiệm vụ cần cắm ở ${pinName(tp)}, module đang cắm ở ${pinName(m.pin)}.`);
+    if (!lines.length) s += `<g transform="translate(${hw - 2},${-h + 2})"><circle r="13" fill="#1d8450" stroke="#fff" stroke-width="2"/><text y="5" fill="#fff" font-size="15" font-weight="800" text-anchor="middle" pointer-events="none">✓</text><title>${esc(`Đúng: tín hiệu ở chân ${pinName(m.pin)}`)}</title></g>`;
+    else s += `<g class="warnb" transform="translate(${hw - 2},${-h + 2})" ${tipData(partLabel(p), lines)} style="cursor:help"><path d="M0,-15 L15,12 L-15,12 Z" fill="#f5c518" stroke="${m.lv === "err" ? "#c23a2e" : "#fff"}" stroke-width="${m.lv === "err" ? 3 : 2}" stroke-linejoin="round"/><text y="9" fill="#3a2a00" font-size="16" font-weight="900" text-anchor="middle" pointer-events="none">!</text></g>`;
   }
   return s + `</g>`;
 }
+
+// ----- Chú thích khi trỏ chuột / chạm vào dấu ! -----
+{
+  const tip = $("wtip"), bench = $("bench");
+  const show = g => {
+    let d; try { d = JSON.parse(g.getAttribute("data-tip")); } catch (_) { return; }
+    tip.innerHTML = `<b>⚠ ${esc(d.h)}</b>` + d.l.map(([t, f]) => `<p>${esc(t)}</p>${f ? `<p class="fx">${esc(f)}</p>` : ""}`).join("");
+    tip.hidden = false;
+    const r = g.getBoundingClientRect(), br = bench.getBoundingClientRect();
+    let x = r.left - br.left + r.width / 2 - tip.offsetWidth / 2, y = r.bottom - br.top + 8;
+    x = Math.max(8, Math.min(br.width - tip.offsetWidth - 8, x));
+    if (y + tip.offsetHeight > br.height - 8) y = r.top - br.top - tip.offsetHeight - 8;
+    tip.style.left = x + "px"; tip.style.top = Math.max(8, y) + "px";
+  };
+  let cur = null;
+  svg.addEventListener("pointerover", e => { const g = e.target.closest(".warnb"); if (g && g !== cur) { cur = g; show(g); } });
+  svg.addEventListener("pointerout", e => { const g = e.target.closest(".warnb"); if (g && !g.contains(e.relatedTarget)) { cur = null; tip.hidden = true; } });
+  svg.addEventListener("click", e => { const g = e.target.closest(".warnb"); if (g) show(g); });
+  svg.addEventListener("pointerdown", e => { if (!e.target.closest(".warnb")) tip.hidden = true; }, true);
+}
 const wireColorOf = w => w.color || ROLE_COLOR[w.a.split(":").pop()] || "#f2c230";
 function render2D() {
+  { const t = $("wtip"); if (t) t.hidden = true; }
   let s = `<defs><filter id="blur" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="10"/></filter><filter id="blur2" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.6"/></filter></defs>` + BOARD_SVG + usbSVG();
   for (const p of C.parts) s += partSVG(p);
+  let wb = ""; const drawn = new Set();
   for (const w of C.wires) {
     const a = nodePos2(w.a), b = nodePos2(w.b); if (!a || !b) continue;
     const d = wirePath(a, b), bad = ANA && ANA.badWires.has(w.id), on = sel && sel.kind === "wire" && (sel.id === w.id || (sel.cable && sel.cable === w.cable));
@@ -1196,7 +1264,13 @@ function render2D() {
     if (on) s += `<path d="${d}" stroke="#ffd84d" stroke-width="12" fill="none" opacity=".7"/>`;
     s += `<path d="${d}" stroke="#000" stroke-width="7" fill="none" opacity=".5"/><path d="${d}" stroke="${wireColorOf(w)}" stroke-width="4.5" fill="none"/>`;
     s += `<path d="${d}" stroke="transparent" stroke-width="18" fill="none"/></g>`;
+    if (bad && ANA.wireWhy[w.id] && !drawn.has(ANA.wireWhy[w.id] + (w.cable || w.id))) {
+      drawn.add(ANA.wireWhy[w.id] + (w.cable || w.id));
+      const dy = Math.max(40, Math.abs(b.x - a.x) * 0.25 + Math.abs(b.y - a.y) * 0.15), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 0.75 * dy;
+      wb += `<g class="warnb" transform="translate(${mx},${my})" ${tipData("Dây cắm sai", [ANA.wireWhy[w.id]])} style="cursor:help"><path d="M0,-14 L14,11 L-14,11 Z" fill="#f5c518" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><text y="8" fill="#3a2a00" font-size="15" font-weight="900" text-anchor="middle" pointer-events="none">!</text></g>`;
+    }
   }
+  s += wb;
   s += `<path id="ghost" d="" stroke="#ffd84d" stroke-width="3" stroke-dasharray="7 5" fill="none" pointer-events="none"/>`;
   svg.innerHTML = s;
   $("delBtn").hidden = !sel; $("infoBtn").hidden = !(sel && sel.kind === "part");
@@ -1329,6 +1403,13 @@ const TILE_ICON = {
   dht: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><rect x="13" y="14" width="14" height="20" rx="2" fill="#2c7be5"/><rect x="15" y="18" width="10" height="2" fill="#1b4f99"/><rect x="15" y="23" width="10" height="2" fill="#1b4f99"/><rect x="15" y="28" width="10" height="2" fill="#1b4f99"/><rect x="12" y="5" width="16" height="6" rx="1.5" fill="#f3f0e8"/></svg>`,
   vibe: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><circle cx="20" cy="24" r="9" fill="#c4c8cc"/><path d="M7,18 q-3,6 0,12 M33,18 q3,6 0,12" stroke="#f2c230" stroke-width="2" fill="none"/><rect x="12" y="5" width="16" height="6" rx="1.5" fill="#f3f0e8"/></svg>`,
   lcd: () => `<svg viewBox="0 0 40 40"><rect x="1" y="6" width="38" height="28" rx="4" fill="#17191b"/><rect x="4" y="14" width="32" height="14" rx="1" fill="#7fd14a"/><rect x="10" y="8" width="20" height="4" rx="1" fill="#f3f0e8"/></svg>`,
+  sound: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><circle cx="20" cy="20" r="9" fill="#c9ced2"/><circle cx="20" cy="20" r="5.5" fill="#2b2f33"/><path d="M8,14 q-3,6 0,12 M32,14 q3,6 0,12" stroke="#7fd1ff" stroke-width="2" fill="none"/><rect x="12" y="34" width="16" height="4" rx="1" fill="#f3f0e8"/></svg>`,
+  ntc: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><circle cx="20" cy="16" r="6" fill="#2e7d4f"/><line x1="17" y1="22" x2="17" y2="30" stroke="#bbb" stroke-width="1.5"/><line x1="23" y1="22" x2="23" y2="30" stroke="#bbb" stroke-width="1.5"/><rect x="12" y="34" width="16" height="4" rx="1" fill="#f3f0e8"/></svg>`,
+  gas: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><circle cx="20" cy="19" r="11" fill="#b9bfc4"/><circle cx="20" cy="19" r="7" fill="#6f757c"/><text x="20" y="22" font-size="7" font-weight="700" fill="#9be15d" text-anchor="middle">MQ2</text><rect x="12" y="34" width="16" height="4" rx="1" fill="#f3f0e8"/></svg>`,
+  alcohol: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><circle cx="20" cy="19" r="11" fill="#b9bfc4"/><circle cx="20" cy="19" r="7" fill="#6f757c"/><text x="20" y="22" font-size="7" font-weight="700" fill="#e0a3ff" text-anchor="middle">MQ3</text><rect x="12" y="34" width="16" height="4" rx="1" fill="#f3f0e8"/></svg>`,
+  rain: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><rect x="9" y="9" width="22" height="21" rx="2" fill="#1f5fa8"/><rect x="12" y="13" width="16" height="2" fill="#c9a24a"/><rect x="12" y="18" width="16" height="2" fill="#c9a24a"/><rect x="12" y="23" width="16" height="2" fill="#c9a24a"/><path d="M27,7 q3,4 0,6 q-3,-2 0,-6z" fill="#9fdcff"/><rect x="12" y="34" width="16" height="4" rx="1" fill="#f3f0e8"/></svg>`,
+  line: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><rect x="12" y="10" width="16" height="16" rx="1" fill="#0d0d0d" stroke="#555"/><circle cx="16.5" cy="18" r="3" fill="#3a5bd9"/><circle cx="23.5" cy="18" r="3" fill="#333"/><rect x="8" y="28" width="24" height="3" fill="#fff"/><rect x="12" y="34" width="16" height="4" rx="1" fill="#f3f0e8"/></svg>`,
+  irobs: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><circle cx="14" cy="21" r="5" fill="#e8eef2"/><circle cx="26" cy="21" r="5" fill="#111" stroke="#666"/><circle cx="20" cy="10" r="2.5" fill="#ff3b30"/><rect x="12" y="34" width="16" height="4" rx="1" fill="#f3f0e8"/></svg>`,
   light: () => `<svg viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#17191b"/><circle cx="20" cy="23" r="7" fill="#e8b48a"/><path d="M16,20 h3 v3 h3 v3 h3" stroke="#8a3b1f" stroke-width="1.6" fill="none"/><rect x="12" y="5" width="16" height="6" rx="1.5" fill="#f3f0e8"/></svg>`,
 };
 for (const it of TRAY) {
@@ -1467,6 +1548,13 @@ function build3D() {
       box(0.75, 0.3, 0.9, mat(0x2c7be5), 0, 0.23, 0.25, grp);
     } else if (p.type === "vibe") {
       L.coin = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.12, 24), mat(0xc4c8cc, { metalness: 0.7, roughness: 0.3 })); L.coin.position.set(0, 0.16, 0.2); grp.add(L.coin);
+    } else if (GEN_A[p.type] || p.type === "irobs") {
+      const col = { sound: 0xc9ced2, ntc: 0x2e7d4f, gas: 0xb9bfc4, alcohol: 0xb9bfc4, rain: 0x1f5fa8, line: 0x0d0d0d, irobs: 0xe8eef2 }[p.type];
+      if (p.type === "gas" || p.type === "alcohol" || p.type === "sound") { const m = new THREE.Mesh(new THREE.CylinderGeometry(p.type === "sound" ? 0.3 : 0.45, p.type === "sound" ? 0.3 : 0.45, 0.4, 24), mat(col, { metalness: 0.5, roughness: 0.4 })); m.position.set(0, 0.3, 0.15); m.castShadow = true; grp.add(m); }
+      else if (p.type === "rain") box(1.1, 0.06, 0.9, mat(col), 0, 0.12, 0.15, grp);
+      else if (p.type === "irobs") { for (const [x, c] of [[-0.25, 0xe8eef2], [0.25, 0x111111]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.35, 16), mat(c)); m.position.set(x, 0.28, 0.3); grp.add(m); } }
+      else if (p.type === "ntc") { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), mat(col)); m.position.set(0, 0.4, 0.15); grp.add(m); }
+      else box(0.5, 0.3, 0.5, mat(col), 0, 0.22, 0.15, grp);
     } else if (p.type === "lcd") {
       L.scr = new THREE.MeshStandardMaterial({ color: 0x2f5a22, emissive: 0x7fd14a, emissiveIntensity: 0.05 });
       box(4.3, 0.18, 1.3, L.scr, 0, 0.17, 0.3, grp);
@@ -2013,7 +2101,7 @@ $("sample").innerHTML = `<option value="">Mở chương trình mẫu…</option>
 const P = (id, type, x, y, o = {}) => ({ id, type, x, y, color: "red", value: DEF[type] ?? 512, temp: 28, hum: 70, pressed: false, ...o });
 const cable = (part, port, n = 3) => (n === 4 ? ["G", "V", "S", "T"] : ["G", "V", "S"]).map(r => ({ id: uid("w"), a: `${part}:${r}`, b: `port:${port}:${r}`, cable: "c-" + part }));
 const W_ = (a, b, color) => ({ id: uid("w"), a, b, color });
-const need = (id, pin, label) => ({ text: `${label} cắm đúng ở ${pinName(pin)}`, ok: a => a.mods[id] && a.mods[id].ok && a.mods[id].pin === pin });
+const need = (id, pin, label) => ({ nid: id, npin: pin, text: `${label} cắm đúng ở ${pinName(pin)}`, ok: a => a.mods[id] && a.mods[id].ok && a.mods[id].pin === pin });
 const safe = { text: "Không chập mạch, không cắm ngược", ok: a => !a.short && !a.issues.some(i => i.lv === "err") };
 const ran = { text: "Chương trình đang chạy trên mạch", ok: () => sim.running && powered };
 
@@ -2166,7 +2254,7 @@ function renderIssues() {
   const list = ANA.issues.filter(i => i.lv !== "ok").sort((a, b) => (a.lv === "err" ? 0 : 1) - (b.lv === "err" ? 0 : 1));
   $("issuesBox").hidden = !list.length;
   const shown = list.slice(0, 3);
-  $("issues").innerHTML = shown.map(i => `<div class="issue ${i.lv}"><b>${i.lv === "err" ? "Lỗi" : "Chưa xong"} · ${esc(i.head)}</b>${esc(i.msg)}</div>`).join("") + (list.length > 3 ? `<p class="small" style="margin:0">Còn ${list.length - 3} mục khác. Sửa các mục trên trước.</p>` : "");
+  $("issues").innerHTML = shown.map(i => `<div class="issue ${i.lv}"><b>${i.lv === "err" ? "Lỗi" : "Chưa xong"} · ${esc(i.head)}</b>${esc(i.msg)}${fixOf(i.msg) && !/Kéo đầu cắm trắng tới một cổng/.test(i.msg) ? `<span class="fx">${esc(fixOf(i.msg))}</span>` : ""}</div>`).join("") + (list.length > 3 ? `<p class="small" style="margin:0">Còn ${list.length - 3} mục khác. Sửa các mục trên trước.</p>` : "");
 }
 let errLines = new Set(), compiled = null;
 function changed() {
@@ -2275,6 +2363,13 @@ const SLIDERS = {
   flame: [["value", "độ sáng đèn flash (giả lửa)", 0, 100, v => v ? `${v}%, analogRead ≈ ${Math.round(676 * (1 - v / 100))}` : "đèn flash tắt, không có lửa, ≈ 676"]],
   ultra: [["value", "khoảng cách tới vật cản", 2, 250, v => v > 200 ? `${v} cm, ngoài tầm đo` : `${v} cm`]],
   dht: [["temp", "nhiệt độ", 0, 50, v => `${v} °C`], ["hum", "độ ẩm", 20, 95, v => `${v} %`]],
+  sound: [["value", "độ ồn xung quanh", 0, 100, v => `${v}%, analogRead ≈ ${genRead(v)}`]],
+  ntc: [["value", "nhiệt độ", 0, 100, v => `${v} °C, analogRead ≈ ${genRead(v)}`]],
+  gas: [["value", "nồng độ khí gas", 0, 100, v => `${v}%, analogRead ≈ ${genRead(v)}`]],
+  alcohol: [["value", "nồng độ cồn", 0, 100, v => `${v}%, analogRead ≈ ${genRead(v)}`]],
+  rain: [["value", "lượng nước trên tấm cảm biến", 0, 100, v => `${v}%, analogRead ≈ ${genRead(v)}`]],
+  line: [["value", "mặt bên dưới (0 đen, 100 trắng)", 0, 100, v => `${v < 30 ? "vạch đen" : v > 70 ? "nền trắng" : "xám"}, analogRead ≈ ${genRead(v)}`]],
+  irobs: [],
 };
 function refreshInputs() {
   const ins = C.parts.filter(p => TYPES[p.type].inp);
@@ -2284,12 +2379,13 @@ function refreshInputs() {
     $("ctrl").dataset.k = want;
     $("ctrl").innerHTML = ins.map(p => p.type === "button"
       ? `<div class="it"><span>${esc(partLabel(p))}</span><button type="button" class="hold" data-hold="${p.id}">Giữ để nhấn</button></div>`
-      : sceneHTML(p) + (p.type === "flame" ? `<div class="it"><span>Đèn flash</span><button type="button" data-lit="${p.id}" id="lit-${p.id}"></button></div>` : "") + SLIDERS[p.type].map(([f, lab, lo, hi]) => `<div class="it"><label for="sl-${p.id}-${f}">${esc(partLabel(p))}: ${lab}</label><span class="small mono" id="val-${p.id}-${f}"></span><input type="range" id="sl-${p.id}-${f}" min="${lo}" max="${hi}" value="${p[f] ?? lo}" data-slide="${p.id}" data-f="${f}"></div>`).join("")).join("");
+      : sceneHTML(p) + (p.type === "flame" || p.type === "irobs" ? `<div class="it"><span>${p.type === "irobs" ? "Vật cản" : "Đèn flash"}</span><button type="button" data-lit="${p.id}" id="lit-${p.id}"></button></div>` : "") + SLIDERS[p.type].map(([f, lab, lo, hi]) => `<div class="it"><label for="sl-${p.id}-${f}">${esc(partLabel(p))}: ${lab}</label><span class="small mono" id="val-${p.id}-${f}"></span><input type="range" id="sl-${p.id}-${f}" min="${lo}" max="${hi}" value="${p[f] ?? lo}" data-slide="${p.id}" data-f="${f}"></div>`).join("")).join("");
   }
   for (const p of ins) {
     if (p.type === "button") { const b = document.querySelector(`[data-hold="${p.id}"]`); if (b) { b.classList.toggle("down", !!p.pressed); b.textContent = p.pressed ? "Đang nhấn" : "Giữ để nhấn"; } const cap = $("cap-" + p.id); if (cap) cap.setAttribute("fill", p.pressed ? "#00a6ad" : "#cc1133"); continue; }
     for (const [f, , , , fmt] of SLIDERS[p.type]) { const v = $(`val-${p.id}-${f}`); if (v) v.textContent = fmt(p[f] ?? 0); const sl = $(`sl-${p.id}-${f}`); if (sl && document.activeElement !== sl && +sl.value !== p[f]) sl.value = p[f]; }
-    updateScene(p); const lb = $("lit-" + p.id); if (lb) lb.textContent = p.lit ? "Tắt đèn flash" : "Bật đèn flash";
+    updateScene(p); const lb = $("lit-" + p.id); if (lb) lb.textContent = p.type === "irobs" ? (p.lit ? "Bỏ vật ra" : "Đưa vật lại gần") : p.lit ? "Tắt đèn flash" : "Bật đèn flash";
+    { const lv = $("lvl-" + p.id); if (lv) { if (p.type === "irobs") lv.setAttribute("fill", p.lit && powered ? "#ff3b30" : "#3a0d0a"); else lv.setAttribute("opacity", ((p.value ?? 0) / (p.type === "gas" || p.type === "alcohol" ? 140 : 100)).toFixed(2)); } }
     if (p.type === "pot") { const kn = $("knob-" + p.id); if (kn) kn.setAttribute("transform", `rotate(${-135 + 270 * p.value / 1023} 0 10)`); }
     if (p.type === "flame") { const fl = $("fire-" + p.id); if (fl) fl.setAttribute("opacity", ((p.value || 0) / 100).toFixed(2)); }
   }
