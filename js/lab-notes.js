@@ -8,9 +8,9 @@ const LAB_NOTES = {
     parts: [
       { h: "1. Bo mạch và module", li: [
         "Vi điều khiển ATmega328P lưu và chạy chương trình.",
-        "Module có 3 chân: G là Ground (đất, 0 V), V là VCC (nguồn 5 V), S là Signal (tín hiệu).",
-        "Cáp 3 màu: dây đen vào G, dây đỏ vào V, dây vàng vào S.",
-        "Cổng cắm module (D9) và số chân trong code (9) phải giống nhau."] },
+        "Module có 3 chân: GND là Ground (đất, 0 V), 5V là chân nguồn (5 V), SIG là Signal (chân tín hiệu để điều khiển).",
+        "Cáp 3 màu: dây đen vào GND, dây đỏ vào 5V, dây vàng vào SIG.",
+        "Cắm cổng nào thì code ghi số cổng đó: D9 ghi 9, D10 ghi 10."] },
       { h: "2. Lệnh", rows: [
         ["pinMode(9, OUTPUT);", "Khai báo chân 9 là đầu ra."],
         ["digitalWrite(9, HIGH);", "Chân 9 lên 5 V: LED sáng."],
@@ -23,7 +23,7 @@ const LAB_NOTES = {
     ],
   },
   lab2: {
-    title: "Lab 2. Nút nhấn và biến trở: tín hiệu vào",
+    title: "Lab 5. Nút nhấn và biến trở: tín hiệu vào",
     parts: [
       { h: "1. Hai loại tín hiệu vào", rows: [
         ["Digital", "2 mức: HIGH hoặc LOW. Ví dụ: nút nhấn."],
@@ -41,7 +41,7 @@ const LAB_NOTES = {
     ],
   },
   lab3: {
-    title: "Lab 3. Cảm biến ánh sáng: ngưỡng và so sánh",
+    title: "Lab 2. Cảm biến ánh sáng: ngưỡng và so sánh",
     parts: [
       { h: "1. Cảm biến ánh sáng MakerEdu", li: [
         "Cho tín hiệu analog, đọc bằng analogRead(A1).",
@@ -57,7 +57,7 @@ const LAB_NOTES = {
     ],
   },
   lab4: {
-    title: "Lab 4. Cảm biến lửa và còi: mạch báo cháy",
+    title: "Lab 3. Cảm biến lửa và còi: mạch báo cháy",
     parts: [
       { h: "1. Cảm biến lửa", li: [
         "Nhận ánh sáng hồng ngoại do lửa phát ra; đọc bằng analogRead(A0).",
@@ -73,7 +73,7 @@ const LAB_NOTES = {
     ],
   },
   lab5: {
-    title: "Lab 5. Cảm biến siêu âm: đo khoảng cách",
+    title: "Lab 4. Cảm biến siêu âm: đo khoảng cách",
     parts: [
       { h: "1. Cảm biến siêu âm (cổng D12,13)", rows: [
         ["Trig (chân 13)", "Phát sóng siêu âm khi nhận xung dài 10 micro giây."],

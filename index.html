@@ -88,6 +88,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 /* Danh sách lab */
 .labs { display: grid; gap: 12px; }
 .lab { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; transition: border-color .15s, box-shadow .15s; }
+.themh { margin: 14px 0 0; font-size: 17px; } .themh span { font-weight: 500; font-size: 14px; color: var(--muted); }
 .lab:hover { border-color: var(--accent); box-shadow: var(--shadow); }
 .lab.done { border-left: 4px solid var(--ok); }
 .lab .no { font: 700 34px/1 var(--mono); color: var(--accent); letter-spacing: -.04em; }
@@ -166,7 +167,7 @@ footer a { color: var(--muted); }
     <label class="field">Họ và tên<input id="name" autocomplete="name" placeholder="Nhập họ và tên"></label>
     <label class="field">Lớp<select id="cls"><option value="">Chọn lớp</option></select></label>
     <div class="prog">
-      <div class="top"><span>Tiến độ mô phỏng</span><b id="sum">0/5 lab</b></div>
+      <div class="top"><span>Tiến độ mô phỏng</span><b id="sum">0/4 lab</b></div>
       <div class="seg" id="seg" aria-hidden="true"></div>
     </div>
   </div>
@@ -221,11 +222,11 @@ for (const id of ["name", "cls"]) for (const ev of ["input", "change"]) $(id).ad
 
 let labsDone = 0, next = null;
 $("labList").innerHTML = LABS.map(l => {
-  const st = labState(l); if (st.done) labsDone++; else if (!next) next = { l, st };
+  const st = labState(l); if (!l.them) { if (st.done) labsDone++; else if (!next) next = { l, st }; }
   const parts = PORTS[l.id] || [], tags = [];
   for (let i = 0; i < parts.length; i++) { if (/^[DA]\d/.test(parts[i])) tags.push(`<span class="port">${parts[i]}</span>`); else tags.push(`<span>${esc(parts[i])}</span>`); }
   const label = st.done ? "Xem lại" : st.n ? `Tiếp tục ${st.n + 1}/${st.total}` : "Bắt đầu";
-  return `<article class="lab ${st.done ? "done" : ""}">
+  return `${l.them ? `<h3 class="themh">Tự học thêm <span>không bắt buộc, không tính vào tiến độ</span></h3>` : ""}<article class="lab ${st.done ? "done" : ""}">
     <div class="no" aria-hidden="true">0${l.n}</div>
     <div><h3>Lab ${l.n}. ${esc(l.title)}</h3><p>${esc(l.sub)}</p>
       <div class="meta">${tags.join("")}<span class="mis" aria-label="Đã xong ${st.n} trên ${st.total} bước">${l.missions.map(k => `<i class="${missionDone(k) ? "on" : ""}"></i>`).join("")}</span><span>${st.done ? "Đã hoàn thành" : `${st.n}/${st.total} bước`}</span></div></div>
@@ -233,10 +234,10 @@ $("labList").innerHTML = LABS.map(l => {
   </article>`;
 }).join("");
 $("proj").innerHTML = PROJECTS.map(p => `<a class="tile" href="lab.html#${p.id}"><span class="tag">FeelTech</span><h3>${esc(p.title)}</h3><p>${esc(p.sub)}</p>${missionDone(p.id) ? `<span class="st">Đã chạy đúng</span>` : ""}</a>`).join("");
-$("seg").innerHTML = LABS.map(l => { const s = labState(l); return `<i class="${s.done ? "on" : s.n ? "half" : ""}"></i>`; }).join("");
-$("sum").textContent = `${labsDone}/${LABS.length} lab`;
+$("seg").innerHTML = LABS.filter(l => !l.them).map(l => { const s = labState(l); return `<i class="${s.done ? "on" : s.n ? "half" : ""}"></i>`; }).join("");
+$("sum").textContent = `${labsDone}/${LABS.filter(l => !l.them).length} lab`;
 if (next) { $("cont").href = `lab.html#${next.l.id}`; $("cont").textContent = next.st.n ? `Tiếp tục Lab ${next.l.n}: ${next.l.title}` : `Bắt đầu Lab ${next.l.n}: ${next.l.title}`; }
-else { $("cont").href = "#du-an"; $("cont").textContent = "Xong 5 lab. Sang dự án FeelTech"; }
+else { $("cont").href = "#du-an"; $("cont").textContent = "Xong 4 lab. Sang dự án FeelTech"; }
 </script>
 </body>
 </html>
