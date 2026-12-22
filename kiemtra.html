@@ -45,15 +45,6 @@ p { margin: 0; color: var(--muted); font-size: 14px; } a { color: var(--accent);
   </form>
   <div id="r" class="res" hidden role="status"></div>
   <p>Mã giúp phát hiện chứng chỉ bị sửa tên, lớp, ngày, điểm, hoặc chứng chỉ chép của bạn khác.</p>
-  <h2 style="margin:16px 0 0;font-size:18px">Mã sơ đồ bài nhóm</h2>
-  <form id="g">
-    <label>Lớp<input id="gc" required></label>
-    <label>Nhóm số<input id="gn" required inputmode="numeric"></label>
-    <label>Bài nhóm và mức<select id="gl"></select></label>
-    <label>Ngày (dd/mm/yyyy)<input id="gd" required placeholder="29/11/2026"></label>
-    <label>Mã sơ đồ<input id="gk" required maxlength="6" style="text-transform:uppercase;letter-spacing:.15em;font-family:Consolas,monospace"></label>
-  </form>
-  <div id="gr" class="res" hidden role="status"></div>
 </main>
 <script src="js/gv.js"></script>
 <script src="js/common.js"></script>
@@ -69,14 +60,6 @@ function check() {
   r.textContent = ok ? "Mã đúng. Chứng chỉ khớp với tên, lớp, bài học, ngày và điểm." : "Mã không khớp. Kiểm tra lại cách gõ tên, lớp, ngày, hoặc chứng chỉ đã bị sửa.";
 }
 $("f").addEventListener("input", check);
-$("gl").innerHTML = Object.values(GROUP_TASKS).flatMap(g => g.levels.map(L => `<option value="g:${g.lab}:${L.id}">${g.title} · ${L.name}</option>`)).join("");
-function gcheck() {
-  const c = $("gc").value, n = $("gn").value.trim(), d = $("gd").value.trim(), k = $("gk").value.trim().toUpperCase(), r = $("gr");
-  if (!c || !n || !/^\d{2}\/\d{2}\/\d{4}$/.test(d) || k.length < 6) { r.hidden = true; return; }
-  const ok = labCode("nhom " + n, c, $("gl").value, d) === k;
-  r.hidden = false; r.className = "res " + (ok ? "ok" : "bad");
-  r.textContent = ok ? "Mã sơ đồ đúng: nhóm đã lắp đúng sơ đồ trên web ngày này." : "Mã không khớp. Kiểm tra lớp, số nhóm, mức và ngày.";
-}
 $("gvw").innerHTML = GV_LIST.map(w => `<option>${w}</option>`).join("");
 function gvShow() { const w = gvWho(), r = $("gvr"); r.hidden = !w; r.className = "res ok"; r.innerHTML = w ? `Đang ở chế độ giáo viên ${w}. <a href="./">Về trang chủ</a> để mở bài.` : ""; }
 gvShow();
@@ -84,7 +67,7 @@ $("gv").addEventListener("submit", async e => {
   e.preventDefault(); const r = $("gvr");
   if (gvLogin($("gvw").value)) { gvShow(); location.reload(); } else { r.hidden = false; r.className = "res bad"; r.textContent = "Trình duyệt đang chặn lưu dữ liệu. Tắt chế độ ẩn danh rồi thử lại."; }
 });
-$("g").addEventListener("input", gcheck); $("f").addEventListener("submit", e => { e.preventDefault(); check(); });
+$("f").addEventListener("submit", e => { e.preventDefault(); check(); });
 </script>
 </body>
 </html>

@@ -281,8 +281,6 @@ label.opt { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; 
 body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #nextMis { display: none !important; }
 .lvl { border-radius: 99px; padding: 6px 14px; font-weight: 700; } .lvl[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .gbox { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--accent); border-radius: 12px; background: var(--accent-soft); }
-.gform { display: flex; gap: 8px; } .gform label { flex: 1; display: grid; gap: 2px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-.gform input { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--panel); color: var(--fg); font: inherit; min-width: 0; }
 .htabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 6px 0 10px; } .htabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .lcard p.llead { font-weight: 600; color: var(--accent); }
 .lcard p.lnote { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 8px; font-size: 15px; }
@@ -293,7 +291,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
 .gate-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
 .gate-f label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
 .gate-f input, .gate-f select { font: inherit; font-weight: 500; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--fg); min-width: 0; }
-.cel-form select, .gform select { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--panel2); color: var(--fg); min-width: 0; }
+.cel-form select { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--panel2); color: var(--fg); min-width: 0; }
 .lrun { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 12px; }
 .lcode .cl { display: block; padding: 0 6px; border-radius: 4px; }
 .lcode .cl.cur { background: #2b6f5f; color: #fff; }
@@ -2799,7 +2797,8 @@ $("whoBtn").onclick = () => { if (CUR.lab) showGate(CUR.lab, true); };
 $("resetMis").onclick = () => { if ($("resetMis").dataset.sure) { try { localStorage.removeItem(WKEY(presetKey)); } catch (_) { } delete $("resetMis").dataset.sure; $("resetMis").textContent = "Làm lại từ đầu"; loadPreset(presetKey); renderLabHead(); } else { $("resetMis").dataset.sure = 1; $("resetMis").textContent = "Bấm lần nữa để làm lại"; setTimeout(() => { delete $("resetMis").dataset.sure; $("resetMis").textContent = "Làm lại từ đầu"; }, 3000); } };
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || "lab1";
-  if (GROUP_TASKS[h]) { openGroup(h, 0); return; }
+  const gh = h.replace(/-nc$/, "");   // #nhom…-nc mở thẳng mức nâng cao
+  if (GROUP_TASKS[gh]) { openGroup(gh, gh === h ? 0 : 1); return; }
   const m = /^(lab\d+)(?:-(\d+))?$/.exec(h.replace(/^bai(\d)/, (x, n) => (LABS.find(l => l.n === +n) || LABS[0]).id));   // #bai2 = lab có số 2
   if (m) {
     const lab = LABS.find(l => l.id === m[1]) || LABS[0];
@@ -3134,8 +3133,6 @@ function showLabDone(lab, fresh) {
 
 // ---------- Bài nhóm ----------
 let GRP = null;
-const GKEY = "mel-group";
-const getGrp = () => { try { return JSON.parse(localStorage.getItem(GKEY) || "{}") || {}; } catch (_) { return {}; } };
 function openGroup(token, li) {
   const g = GROUP_TASKS[token]; li = li || 0; const lv = g.levels[li];
   GRP = { token, g, li, ok: false };
@@ -3149,29 +3146,19 @@ function openGroup(token, li) {
   $("taskNo").textContent = `Bài nhóm · Mức ${lv.name}`; $("taskTitle").textContent = "Đề bài"; $("taskText").textContent = lv.req;
   let box = $("gbox");
   if (!box) { box = document.createElement("div"); box.id = "gbox"; box.className = "gbox"; document.querySelector("#p1 .task").after(box); }
-  const gi = getGrp();
   const vf = `video/Video_${LABS.find(l => l.id === g.lab).ma}_${li ? "NangCao" : "CoBan"}.mp4`;
   box.innerHTML = `<details class="gvid" open><summary>Video kết quả mong đợi (mô phỏng)</summary><video src="${vf}" controls playsinline preload="metadata"></video><p class="small">Mạch thật của nhóm cần chạy giống video này.</p></details>
-    <div class="gform"><label>Lớp${clsSelect("gCls", gi.cls)}</label><label>Nhóm số<input id="gNo" inputmode="numeric" placeholder="1" value="${esc(gi.no || "")}"></label></div>
-    <p class="small" id="gStat">Lắp mạch đúng đề trên web trước. Khi sơ đồ đúng, hệ thống cho mã sơ đồ. Chưa có mã thì chưa lắp mạch thật.</p>
+    <p class="small" id="gStat">Lắp mạch đúng đề trên web trước. Khi web báo Sơ đồ đúng: chụp sơ đồ dán vào phiếu, rồi lên nhận kit.</p>
     <div class="gdl"><button type="button" id="gHint">Gợi ý code</button><a class="btnlink" href="phieu/Phieu_Nhom_${LABS.find(l => l.id === g.lab).ma}.docx" download>Tải phiếu nhóm (.docx)</a></div>`;
-  for (const id of ["gCls", "gNo"]) for (const ev of ["input", "change"]) $(id).addEventListener(ev, () => { try { localStorage.setItem(GKEY, JSON.stringify({ cls: $("gCls").value.trim(), no: $("gNo").value.trim() })); } catch (_) { } });
   $("gHint").onclick = () => showHints(0);
 }
 $("pills").addEventListener("click", e => { const b = e.target.closest("[data-lv]"); if (b && GRP) openGroup(GRP.token, +b.dataset.lv); });
-function grpCode() {
-  const gi = getGrp(), lv = GRP.g.levels[GRP.li];
-  return gi.cls && gi.no ? labCode("nhom " + gi.no, gi.cls, `g:${GRP.g.lab}:${lv.id}`, today()) : "";
-}
 function showGroupOk() {
   fanfare(); confetti(false);
-  const lv = GRP.g.levels[GRP.li], code = grpCode(), more = GRP.li < GRP.g.levels.length - 1;
+  const lv = GRP.g.levels[GRP.li], more = GRP.li < GRP.g.levels.length - 1;
   $("celCard").innerHTML = `<p class="cel-kicker">Bài nhóm · Mức ${esc(lv.name)}</p><h2 id="celTitle">Sơ đồ đúng. Được lắp mạch thật.</h2>
-    <div class="cert-code" style="border:0;font-size:16px">Mã sơ đồ <b id="gCode">${code || "nhập lớp và nhóm"}</b></div>
-    ${code ? "" : `<div class="cel-form"><label>Lớp${clsSelect("gCls2", "")}</label><label>Nhóm số<input id="gNo2" inputmode="numeric" placeholder="1"></label></div>`}
-    <ol class="cel-next"><li>Chụp sơ đồ 2D trên web, dán vào phiếu nhóm cùng mã sơ đồ.</li><li>Lắp mạch thật đúng như sơ đồ. Kiểm tra lại GND, 5V, SIG trước khi cắm cáp USB.</li><li>Tự viết chương trình trong Arduino IDE rồi nạp. Cần thì bấm Gợi ý code.</li></ol>
+    <ol class="cel-next"><li>Đóng khung này, chụp sơ đồ trên web (Windows + Shift + S) rồi dán vào phiếu nhóm.</li><li>Lắp mạch thật đúng như sơ đồ. Kiểm tra lại GND, 5V, SIG trước khi cắm cáp USB.</li><li>Tự viết chương trình trong Arduino IDE rồi nạp. Cần thì bấm Gợi ý code.</li></ol>
     <div class="cel-btns"><button class="primary big" id="gHint2">Gợi ý code</button>${more ? `<button id="gMore">Làm mức ${esc(GRP.g.levels[GRP.li + 1].name)}</button>` : ""}<button data-cel="stay">Đóng</button></div>`;
-  if (!code) for (const id of ["gCls2", "gNo2"]) for (const ev of ["input", "change"]) $(id).addEventListener(ev, () => { try { localStorage.setItem(GKEY, JSON.stringify({ cls: $("gCls2").value.trim(), no: $("gNo2").value.trim() })); } catch (_) { } $("gCode").textContent = grpCode() || "nhập lớp và nhóm"; if ($("gCls")) { $("gCls").value = $("gCls2").value; $("gNo").value = $("gNo2").value; } });
   $("gHint2").onclick = () => { $("cel").hidden = true; showHints(0); };
   if (more) $("gMore").onclick = () => openGroup(GRP.token, GRP.li + 1);
   $("cel").hidden = false;
@@ -3179,7 +3166,7 @@ function showGroupOk() {
 setInterval(() => {
   if (!GRP || step !== 1) return;
   const ok = circuitReady();
-  if (ok && !GRP.ok) { GRP.ok = true; showGroupOk(); $("gStat").innerHTML = `<b style="color:var(--ok)">Sơ đồ đúng.</b> Mã sơ đồ: <b>${grpCode() || "nhập lớp và nhóm"}</b>`; }
+  if (ok && !GRP.ok) { GRP.ok = true; showGroupOk(); $("gStat").innerHTML = `<b style="color:var(--ok)">Sơ đồ đúng.</b> Chụp sơ đồ, dán vào phiếu nhóm, rồi lên nhận kit.`; }
   else if (!ok && GRP.ok) { GRP.ok = false; $("gStat").textContent = "Sơ đồ đã thay đổi và chưa đúng đề. Lắp lại cho đúng."; }
 }, 500);
 
