@@ -8,7 +8,7 @@ const LAB_NOTES = {
     parts: [
       { h: "1. Bo mạch và module", li: [
         "Vi điều khiển ATmega328P lưu và chạy chương trình.",
-        "Module có 3 chân: GND là Ground (đất, 0 V), 5V là chân nguồn (5 V), SIG là Signal (chân tín hiệu để điều khiển).",
+        "Module có 3 chân: GND là chân âm (0 V), 5V là chân nguồn (5 V), SIG là Signal (chân tín hiệu để điều khiển).",
         "Cáp 3 màu: dây đen vào GND, dây đỏ vào 5V, dây vàng vào SIG.",
         "Cắm cổng nào thì code ghi số cổng đó: D9 ghi 9, D10 ghi 10."] },
       { h: "2. Lệnh", rows: [

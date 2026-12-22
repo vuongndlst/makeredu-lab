@@ -505,7 +505,7 @@ function analyze() {
       if (!used(nV)) bad.push(["warn", "Chưa nối chân 5V."]);
       else if (nV.gnd) { flagN(`${part.id}:V`, `${L}: chân 5V đang nối vào GND.`); bad.push(["err", "Chân 5V đang nối vào GND. Chân này phải nối 5V của cổng."]); }
       else if (!nV.v5) bad.push(["warn", "Chân 5V chưa nối tới 5V của shield."]);
-      if (!used(nG)) bad.push(["warn", "Chưa nối chân GND (Ground)."]);
+      if (!used(nG)) bad.push(["warn", "Chưa nối chân GND (chân âm)."]);
       else if (nG.v5) { flagN(`${part.id}:G`, `${L}: chân GND đang nối vào 5V.`); bad.push(["err", "Chân GND đang nối vào 5V. Chân này phải nối GND của cổng."]); }
       else if (!nG.gnd) bad.push(["warn", "Chân GND chưa nối tới GND của shield."]);
     }
@@ -1129,7 +1129,7 @@ const BOARD_SVG = (() => {
     if (p.deco) for (let k = 0; k < p.deco; k++) s += `<circle cx="${x - 15 + k * 10}" cy="${y}" r="3" fill="#777" pointer-events="none"/>`;
     for (const [r, off] of portPins(p)) {
       s += `<text x="${X(p.x + off) + (ROLE_NUDGE[r] && portRoleText(p, r).length === 3 ? ROLE_NUDGE[r] : 0)}" y="${y + 24}" fill="#9fb0aa" font-size="${p.pin2 ? 7.5 : 8.5}" font-weight="700" text-anchor="middle" pointer-events="none">${portRoleText(p, r)}</text>`;
-      s += `<g class="pin" data-node="port:${p.id}:${r}"><circle cx="${X(p.x + off)}" cy="${y}" r="10" fill="transparent"/><circle class="pd" cx="${X(p.x + off)}" cy="${y}" r="5.5" fill="${ROLE_COLOR[r]}" stroke="#777"/><title>${p.label}: chân ${r === "G" ? "GND (Ground, 0 V)" : r === "V" ? "5V (nguồn 5 V)" : "SIG (Signal, tín hiệu)"}</title></g>`;
+      s += `<g class="pin" data-node="port:${p.id}:${r}"><circle cx="${X(p.x + off)}" cy="${y}" r="10" fill="transparent"/><circle class="pd" cx="${X(p.x + off)}" cy="${y}" r="5.5" fill="${ROLE_COLOR[r]}" stroke="#777"/><title>${p.label}: chân ${r === "G" ? "GND (chân âm, 0 V)" : r === "V" ? "5V (nguồn 5 V)" : "SIG (Signal, tín hiệu)"}</title></g>`;
     }
   }
   return s + `</g>`;
