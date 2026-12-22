@@ -306,6 +306,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
 .predict-res.ok { background: var(--ok-soft); } .predict-res.bad { background: var(--err-soft); }
 #whoBtn { font-weight: 600; }
 .opt.gvkey { outline: 2px dashed #7a3fb0; outline-offset: 2px; } .opt.gvkey::after { content: " (đáp án)"; color: #7a3fb0; font-weight: 700; font-size: 13px; }
+.yt { margin: 0; } .yt button, .yt .frame { position: relative; display: block; width: 100%; max-width: 560px; aspect-ratio: 16/9; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #000; cursor: pointer; } .yt img, .yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none !important; border: 0; border-radius: 0 !important; object-fit: cover; } .yt button::after { content: ""; position: absolute; right: 14px; bottom: 14px; width: 60px; height: 42px; border-radius: 12px; background: #e62117 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") center/26px no-repeat; } .yt button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } .yt p { margin: 6px 0 0; }
 .gvid { margin: 0 0 10px; } .gvid summary { cursor: pointer; font-weight: 700; padding: 4px 0; } .gvid video { width: 100%; border-radius: 10px; background: #000; display: block; margin-top: 6px; } .gvid p { margin: 4px 0 0; }
 @media (max-width: 640px) { .lrun, .gate-row { grid-template-columns: 1fr; } .lroute { grid-template-columns: 1fr 1fr; } }
 
@@ -2877,6 +2878,18 @@ function openLearn(lab, key) {
   else renderQuiz(lab, LC);
 }
 
+// ---------- Video giới thiệu trên YouTube: chỉ tải khi bấm ----------
+function ytBox(lab) {
+  const v = VIDEO_GT[lab.id]; if (!v) return "";
+  return `<figure class="yt"><button type="button" data-yt="${v[0]}" aria-label="Xem video: ${esc(v[1])}"><img src="img/vid_${lab.ma}.jpg" alt=""></button><p class="small">Video giới thiệu, ${v[2]}. Không xem được? <a href="https://www.youtube.com/watch?v=${v[0]}" target="_blank" rel="noopener">Mở trên YouTube</a></p></figure>`;
+}
+$("learn").addEventListener("click", e => {
+  const y = e.target.closest("button[data-yt]"); if (!y) return;
+  const f = document.createElement("div"); f.className = "frame";
+  f.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${y.dataset.yt}?autoplay=1&rel=0" title="Video giới thiệu" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  y.replaceWith(f);
+});
+
 // ---------- Họ tên + lớp trước khi làm lab ----------
 const needWho = () => { if (isGV()) return false; const w = getProg(); return !(w.name && w.name.trim().split(/\s+/).length >= 2 && LOP_8.includes(w.cls)); };
 const clsSelect = (id, v) => `<select id="${id}"><option value="">Chọn lớp</option>${LOP_8.map(c => `<option ${c === v ? "selected" : ""}>${c}</option>`).join("")}</select>`;
@@ -2885,6 +2898,7 @@ function showGate(lab, edit) {
   const LC = LAB_CONTENT[lab.id] || {}, w = getProg();
   $("learn").innerHTML = `<div class="learn-in"><article class="lcard gate"><p class="lkick">${edit ? "Đổi họ tên, lớp" : "Trước khi bắt đầu"}</p><h2>${esc(lab.title)}</h2>
     ${LC.hook ? `<p class="llead">${esc(LC.hook)}</p>` : ""}
+    ${ytBox(lab)}
     ${LC.goals ? `<div><h3>Học xong bài này, con:</h3><ul class="lgoals">${LC.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
     <div><h3>Các bước</h3><ol class="lroute">${lab.missions.map(k => `<li>${esc(misTitle(k))}</li>`).join("")}<li>Chứng chỉ</li></ol></div>
     <form id="gateF" class="gate-f" novalidate><div class="gate-row"><label>Họ và tên<input id="gName" autocomplete="name" placeholder="Ví dụ: Nguyễn Minh An" value="${esc(w.name || "")}"></label><label>Lớp${clsSelect("gCl", w.cls)}</label></div>
@@ -2903,7 +2917,7 @@ function showGate(lab, edit) {
     if (!cl) { $("gateMsg").textContent = "Chọn lớp của con."; $("gCl").focus(); return; }
     setProg(p => { p.name = nm; p.cls = cl; }); route();
   };
-  if (!edit) $("gName").focus();
+  if (!edit) $("gName").focus({ preventScroll: true });
 }
 
 // ---------- Đoán trước khi chạy ----------
@@ -2959,6 +2973,7 @@ function renderTheory(lab, LC, idx) {
   const order = shuffle(c.q.opts.map((_, i) => i)); let miss = 0; lrTok++;
   let h = `<div class="learn-in"><div class="ldots" aria-hidden="true">${T.map((_, i) => `<i class="${i < reached ? "on" : ""} ${i === idx ? "cur" : ""}"></i>`).join("")}</div>
   <article class="lcard"><p class="lkick">Lý thuyết · Thẻ ${idx + 1}/${T.length}</p><h2>${esc(c.title)}</h2>`;
+  if (idx === 0) h += ytBox(lab);
   if (c.lead) h += `<p class="llead">${esc(c.lead)}</p>`;
   if (c.img) h += `<figure><img src="${c.img[0]}" alt="${esc(c.img[1])}"><figcaption>${esc(c.img[1])}</figcaption></figure>`;
   if (c.sim === "led") h += `<div class="lsim"><button type="button" id="lsimBtn" class="primary">digitalWrite(9, HIGH);</button><span class="lbulb" id="lsimLed"></span><span id="lsimTxt">Chân 9 ở mức LOW (0 V): LED tắt</span></div>`;

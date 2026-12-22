@@ -11,6 +11,13 @@ const LABS = [
   // them: true = tự học thêm, không dạy trên lớp, không tính vào tiến độ (thầy chốt 22/12/2026)
   { id: "lab2", n: 5, them: true, ma: "DenXeDap", title: "Đèn xe đạp với nút nhấn và biến trở", sub: "Lý thuyết, nút bật đèn, giữ nút thì nháy, đọc biến trở, sửa lỗi, ghi bài, trắc nghiệm", parts: ["button", "pot"], missions: ["t:lab2", "b6", "b6m", "b7r", "loi_nut", "g:lab2", "q:lab2"] },
 ];
+// Video giới thiệu đầu bài trên kênh YouTube của thầy: [mã video, tiêu đề, thời lượng]. Ảnh bìa: img/vid_<ma>.jpg
+const VIDEO_GT = {
+  lab1: ["05IB_5x9Afs", "Arduino là gì? Cắm module LED và lập trình đèn nháy", "3:06"],
+  lab3: ["EqJ3EdwpFC4", "Cảm biến ánh sáng: làm đèn ngủ tự động", "2:35"],
+  lab4: ["TjWu5Hil4C4", "Cảm biến lửa và còi: làm máy báo cháy", "2:18"],
+  lab5: ["JgDQFhgeuyY", "Cảm biến siêu âm: đo khoảng cách, cảnh báo vật cản", "2:27"],
+};
 const PROJECTS = [
   { id: "p1", title: "TechSense Park", sub: "Hỗ trợ lùi xe: siêu âm, 3 đèn, còi" },
   { id: "p2", title: "TechSense Guard", sub: "Cảnh báo khu vực nguy hiểm: siêu âm, đèn, còi" },
