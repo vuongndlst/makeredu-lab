@@ -87,12 +87,10 @@ h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 
 /* Danh sách lab */
 .labs { display: grid; gap: 12px; }
-.lab { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; transition: border-color .15s, box-shadow .15s; }
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; transition: border-color .15s, box-shadow .15s; }
 .themh { margin: 14px 0 0; font-size: 17px; } .themh span { font-weight: 500; font-size: 14px; color: var(--muted); }
 .lab:hover { border-color: var(--accent); box-shadow: var(--shadow); }
 .lab.done { border-left: 4px solid var(--ok); }
-.lab .no { font: 700 34px/1 var(--mono); color: var(--accent); letter-spacing: -.04em; }
-.lab.done .no { color: var(--ok); }
 .lab h3 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
 .lab p { margin: 2px 0 8px; color: var(--muted); font-size: 14.5px; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; color: var(--muted); }
@@ -130,7 +128,7 @@ footer a { color: var(--muted); }
 @media (max-width: 900px) { .hero .in { grid-template-columns: 1fr; } .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .nav nav { display: none; } .me .box { grid-template-columns: 1fr 1fr; } .me .prog { grid-column: 1 / -1; }
-  .lab { grid-template-columns: 52px minmax(0, 1fr); } .lab .no { font-size: 26px; } .act { grid-column: 1 / -1; flex-direction: row; } .act .btn { flex: 1; }
+  .lab { grid-template-columns: minmax(0, 1fr); } .act { grid-column: 1 / -1; flex-direction: row; } .act .btn { flex: 1; }
   .grid4, .grid2, .steps { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .tile, .lab { transition: none; } }
@@ -151,7 +149,7 @@ footer a { color: var(--muted); }
       <h1>Mô phỏng trước, lắp mạch thật sau.</h1>
       <p class="lead">Lắp mạch, viết chương trình và chạy thử trên máy tính. Khi mạch mô phỏng chạy đúng, con lắp lại bằng bộ kit thật.</p>
       <div class="cta">
-        <a class="btn primary" id="cont" href="lab.html#lab1">Bắt đầu Lab 1</a>
+        <a class="btn primary" id="cont" href="lab.html#lab1">Bắt đầu: Lập trình đèn LED</a>
         <a class="btn ghost" href="sotay.html">Mở Sổ tay</a>
       </div>
     </div>
@@ -167,14 +165,14 @@ footer a { color: var(--muted); }
     <label class="field">Họ và tên<input id="name" autocomplete="name" placeholder="Nhập họ và tên"></label>
     <label class="field">Lớp<select id="cls"><option value="">Chọn lớp</option></select></label>
     <div class="prog">
-      <div class="top"><span>Tiến độ mô phỏng</span><b id="sum">0/4 lab</b></div>
+      <div class="top"><span>Tiến độ mô phỏng</span><b id="sum">0/4 bài</b></div>
       <div class="seg" id="seg" aria-hidden="true"></div>
     </div>
   </div>
 </div>
 
 <section class="block in" aria-labelledby="hFlow">
-  <div class="head"><div><h2 id="hFlow">Cách làm một lab</h2><p>Mỗi bạn tự làm lab trên máy của mình. Làm xong bước trước mới mở bước sau.</p></div></div>
+  <div class="head"><div><h2 id="hFlow">Cách học một bài</h2><p>Mỗi bạn tự học trên máy của mình. Làm xong bước trước mới mở bước sau.</p></div></div>
   <ol class="steps">
     <li><b>Lý thuyết</b><span>Đọc các thẻ ngắn về linh kiện và câu lệnh. Trả lời đúng câu hỏi của thẻ để đi tiếp.</span></li>
     <li><b>Lắp mạch</b><span>Kéo linh kiện, cắm đúng cổng theo yêu cầu cho tới khi đạt hết mục tiêu mạch.</span></li>
@@ -186,7 +184,7 @@ footer a { color: var(--muted); }
 </section>
 
 <section class="block in" id="labs" aria-labelledby="hLabs">
-  <div class="head"><div><h2 id="hLabs">Các lab</h2><p>Có thể mở lab bất kỳ. Các bước trong một lab phải làm theo thứ tự.</p></div></div>
+  <div class="head"><div><h2 id="hLabs">Các bài học</h2><p>Có thể mở bài bất kỳ. Các bước trong một bài phải làm theo thứ tự.</p></div></div>
   <div class="labs" id="labList"></div>
 </section>
 
@@ -227,17 +225,16 @@ $("labList").innerHTML = LABS.map(l => {
   for (let i = 0; i < parts.length; i++) { if (/^[DA]\d/.test(parts[i])) tags.push(`<span class="port">${parts[i]}</span>`); else tags.push(`<span>${esc(parts[i])}</span>`); }
   const label = st.done ? "Xem lại" : st.n ? `Tiếp tục ${st.n + 1}/${st.total}` : "Bắt đầu";
   return `${l.them ? `<h3 class="themh">Tự học thêm <span>không bắt buộc, không tính vào tiến độ</span></h3>` : ""}<article class="lab ${st.done ? "done" : ""}">
-    <div class="no" aria-hidden="true">0${l.n}</div>
-    <div><h3>Lab ${l.n}. ${esc(l.title)}</h3><p>${esc(l.sub)}</p>
+    <div><h3>${esc(l.title)}</h3><p>${esc(l.sub)}</p>
       <div class="meta">${tags.join("")}<span class="mis" aria-label="Đã xong ${st.n} trên ${st.total} bước">${l.missions.map(k => `<i class="${missionDone(k) ? "on" : ""}"></i>`).join("")}</span><span>${st.done ? "Đã hoàn thành" : `${st.n}/${st.total} bước`}</span></div></div>
     <div class="act"><a class="btn go" href="lab.html#${l.id}">${label}</a></div>
   </article>`;
 }).join("");
 $("proj").innerHTML = PROJECTS.map(p => `<a class="tile" href="lab.html#${p.id}"><span class="tag">FeelTech</span><h3>${esc(p.title)}</h3><p>${esc(p.sub)}</p>${missionDone(p.id) ? `<span class="st">Đã chạy đúng</span>` : ""}</a>`).join("");
 $("seg").innerHTML = LABS.filter(l => !l.them).map(l => { const s = labState(l); return `<i class="${s.done ? "on" : s.n ? "half" : ""}"></i>`; }).join("");
-$("sum").textContent = `${labsDone}/${LABS.filter(l => !l.them).length} lab`;
-if (next) { $("cont").href = `lab.html#${next.l.id}`; $("cont").textContent = next.st.n ? `Tiếp tục Lab ${next.l.n}: ${next.l.title}` : `Bắt đầu Lab ${next.l.n}: ${next.l.title}`; }
-else { $("cont").href = "#du-an"; $("cont").textContent = "Xong 4 lab. Sang dự án FeelTech"; }
+$("sum").textContent = `${labsDone}/${LABS.filter(l => !l.them).length} bài`;
+if (next) { $("cont").href = `lab.html#${next.l.id}`; $("cont").textContent = next.st.n ? `Tiếp tục: ${next.l.title}` : `Bắt đầu: ${next.l.title}`; }
+else { $("cont").href = "#du-an"; $("cont").textContent = "Xong 4 bài. Sang dự án FeelTech"; }
 </script>
 </body>
 </html>

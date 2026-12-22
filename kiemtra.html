@@ -26,7 +26,7 @@ p { margin: 0; color: var(--muted); font-size: 14px; } a { color: var(--accent);
   <a href="./">← Trang chủ</a>
   <h1>Dành cho giáo viên</h1>
   <h2 style="margin:8px 0 0;font-size:18px">Chế độ giáo viên</h2>
-  <p>Mở mọi lab, mọi bước, mọi mức bài nhóm mà không cần làm bài trước; trắc nghiệm hiện đáp án, gợi ý code mở hết.</p>
+  <p>Mở mọi bài, mọi bước, mọi mức bài nhóm mà không cần làm bài trước; trắc nghiệm hiện đáp án, gợi ý code mở hết.</p>
   <form id="gv">
     <label>Giáo viên<select id="gvw"></select></label>
     <button type="submit" style="font:inherit;font-weight:700;padding:9px;border-radius:8px;border:0;background:var(--accent);color:#fff;cursor:pointer">Vào chế độ giáo viên</button>
@@ -60,13 +60,13 @@ p { margin: 0; color: var(--muted); font-size: 14px; } a { color: var(--accent);
 <script src="js/lab-content.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-$("l").innerHTML = LABS.map(l => `<option value="${l.id}">Lab ${l.n}: ${l.title}</option>`).join("");
+$("l").innerHTML = LABS.map(l => `<option value="${l.id}">${l.title}</option>`).join("");
 function check() {
   const n = $("n").value, c = $("c").value, d = $("d").value.trim(), k = $("k").value.trim().toUpperCase(), r = $("r");
   if (!n || !c || !/^\d{2}\/\d{2}\/\d{4}$/.test(d) || k.length < 6) { r.hidden = true; return; }
   const ok = labCode(n, c, $("l").value, d, $("sc").value.trim()) === k;
   r.hidden = false; r.className = "res " + (ok ? "ok" : "bad");
-  r.textContent = ok ? "Mã đúng. Chứng chỉ khớp với tên, lớp, lab, ngày và điểm." : "Mã không khớp. Kiểm tra lại cách gõ tên, lớp, ngày, hoặc chứng chỉ đã bị sửa.";
+  r.textContent = ok ? "Mã đúng. Chứng chỉ khớp với tên, lớp, bài học, ngày và điểm." : "Mã không khớp. Kiểm tra lại cách gõ tên, lớp, ngày, hoặc chứng chỉ đã bị sửa.";
 }
 $("f").addEventListener("input", check);
 $("gl").innerHTML = Object.values(GROUP_TASKS).flatMap(g => g.levels.map(L => `<option value="g:${g.lab}:${L.id}">${g.title} · ${L.name}</option>`)).join("");

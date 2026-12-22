@@ -2133,7 +2133,7 @@ const PRESETS = {
   p4: { week: 22, title: "TechSense Weather", text: "Trạm môi trường mini. DHT11 ở D10, màn hình LCD ở cổng I2C, LED D9, còi D11.", code: "weather", build: () => ({ parts: [P("H1", "dht", CX - 390, CY + 120), P("D1", "lcd", CX - 340, CY - 180), P("L1", "led", CX + 380, CY - 100), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [] }), goals: [need("H1", 10, "DHT11"), need("D1", 18, "Màn hình LCD"), need("L1", 9, "LED"), need("Z1", 11, "Còi"), safe, ran, when("Màn hình hiện nhiệt độ", () => lcdState && lcdState.lines.join("").includes(String(val("H1").temp)))] },
   free: { week: 0, title: "Bàn trống", text: "Lắp mạch tuỳ ý, viết code và chạy thử. Muốn có bài để làm: chọn ở khung phía trên.", code: "blink", build: () => ({ parts: [], wires: [] }), goals: [safe, ran] },
 };
-const WEEKS = { 18: "Tuần 18: LED", 19: "Tuần 19: nút nhấn, biến trở, ánh sáng", 20: "Tuần 20: báo cháy, siêu âm", 21: "Tuần 21: cảnh báo, sửa lỗi", 22: "Tuần 22–24: dự án FeelTech", 0: "Khác" };
+const WEEKS = { 18: "Đèn LED", 19: "Nút nhấn, biến trở, ánh sáng", 20: "Báo cháy, siêu âm", 21: "Cảnh báo, sửa lỗi", 22: "Dự án FeelTech", 0: "Khác" };
 const PRESET_NAMES = {};
 { let n = 0; for (const [k, v] of Object.entries(PRESETS)) PRESET_NAMES[k] = k === "free" || k[0] === "p" ? v.title : `${++n}. ${v.title}`; }
 function serialHas(t) { return serBuf.slice(-6).join(" ").includes(t); }
@@ -2779,7 +2779,7 @@ function openMission(lab, i, key) {
 }
 function renderLabHead() {
   const lab = CUR.lab;
-  $("labTitle").textContent = lab ? `Lab ${lab.n}: ${lab.title}` : (PROJECTS.find(p => p.id === CUR.key) || { title: "Thí nghiệm tự do" }).title;
+  $("labTitle").textContent = lab ? lab.title : (PROJECTS.find(p => p.id === CUR.key) || { title: "Thí nghiệm tự do" }).title;
   document.title = $("labTitle").textContent + " · Bàn thí nghiệm MakerEdu";
   $("pills").innerHTML = lab ? lab.missions.map((k, i) => {
     const done = missionDone(k), open = missionUnlocked(lab, i), cur = i === CUR.i;
@@ -2815,7 +2815,7 @@ window.addEventListener("hashchange", route);
 // ---------- Chúc mừng ----------
 const PRAISE = ["Chính xác. Mạch hoạt động đúng yêu cầu.", "Hoàn thành tốt. Thêm một nhiệm vụ đã đạt.", "Con đã giải thích được cách mạch hoạt động qua kết quả mô phỏng.", "Kết quả đúng nhờ kiểm tra cẩn thận từng bước.", "Đấu nối và chương trình đều chính xác.", "Làm tốt. Mạch cho kết quả đúng như dự đoán."];
 const PRAISE_FIX = ["Đã tìm ra lỗi. Tìm và sửa lỗi là kỹ năng quan trọng của người lập trình.", "Sửa lỗi chính xác. Đây là lỗi thường gặp khi lập trình Arduino.", "Con đã xác định đúng nguyên nhân và sửa lỗi."];
-const PRAISE_LAB = ["Xuất sắc. Con đã hoàn thành toàn bộ các nhiệm vụ của lab.", "Hoàn thành lab. Bước tiếp theo là lắp mạch thật trên bộ kit.", "Hoàn thành mô phỏng. Con đã sẵn sàng lắp mạch thật."];
+const PRAISE_LAB = ["Xuất sắc. Con đã hoàn thành toàn bộ các nhiệm vụ của bài.", "Hoàn thành bài học. Bước tiếp theo là lắp mạch thật trên bộ kit.", "Hoàn thành mô phỏng. Con đã sẵn sàng lắp mạch thật."];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function fanfare() {
   if (!soundOk || !soundOn) return;
@@ -2871,7 +2871,7 @@ function openLearn(lab, key) {
   document.body.classList.remove("group"); GRP = null;
   showLearn(true); stopSim();
   const LC = LAB_CONTENT[lab.id];
-  if (!LC) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Lab này chưa có nội dung ${key.startsWith("t:") ? "lý thuyết" : "trắc nghiệm"}.</p></div></div>`; return; }
+  if (!LC) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Bài này chưa có nội dung ${key.startsWith("t:") ? "lý thuyết" : "trắc nghiệm"}.</p></div></div>`; return; }
   if (key.startsWith("t:")) { const pr = getProg(), reached = ((pr.theory || {})[lab.id] || 0); renderTheory(lab, LC, missionDone(key) ? 0 : reached); }
   else if (key.startsWith("g:")) renderGhiBai(lab);
   else renderQuiz(lab, LC);
@@ -2883,9 +2883,9 @@ const clsSelect = (id, v) => `<select id="${id}"><option value="">Chọn lớp</
 function showGate(lab, edit) {
   document.body.classList.remove("group"); GRP = null; showLearn(true); stopSim(); $("cel").hidden = true;
   const LC = LAB_CONTENT[lab.id] || {}, w = getProg();
-  $("learn").innerHTML = `<div class="learn-in"><article class="lcard gate"><p class="lkick">${edit ? "Đổi họ tên, lớp" : "Trước khi bắt đầu"} · Lab ${lab.n}</p><h2>Lab ${lab.n}: ${esc(lab.title)}</h2>
+  $("learn").innerHTML = `<div class="learn-in"><article class="lcard gate"><p class="lkick">${edit ? "Đổi họ tên, lớp" : "Trước khi bắt đầu"}</p><h2>${esc(lab.title)}</h2>
     ${LC.hook ? `<p class="llead">${esc(LC.hook)}</p>` : ""}
-    ${LC.goals ? `<div><h3>Học xong lab này, con:</h3><ul class="lgoals">${LC.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
+    ${LC.goals ? `<div><h3>Học xong bài này, con:</h3><ul class="lgoals">${LC.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
     <div><h3>Các bước</h3><ol class="lroute">${lab.missions.map(k => `<li>${esc(misTitle(k))}</li>`).join("")}<li>Chứng chỉ</li></ol></div>
     <form id="gateF" class="gate-f" novalidate><div class="gate-row"><label>Họ và tên<input id="gName" autocomplete="name" placeholder="Ví dụ: Nguyễn Minh An" value="${esc(w.name || "")}"></label><label>Lớp${clsSelect("gCl", w.cls)}</label></div>
       <p class="small" style="margin:0">Họ tên và lớp được in trên chứng chỉ. Gõ đủ họ và tên, có dấu.</p><p class="fb bad" id="gateMsg" role="status"></p>
@@ -3011,7 +3011,7 @@ function hlCode(src) {
 // ---------- Ghi bài vào vở (trước trắc nghiệm) ----------
 function renderGhiBai(lab) {
   const N = (typeof LAB_NOTES !== "undefined" && LAB_NOTES[lab.id]), key = "g:" + lab.id, done = missionDone(key);
-  if (!N) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Lab này chưa có phần ghi bài.</p></div></div>`; return; }
+  if (!N) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Bài này chưa có phần ghi bài.</p></div></div>`; return; }
   const part = P => `<section class="np${P.code ? " nexample" : ""}"><h3>${esc(P.h)}</h3>`
     + (P.rows ? `<table class="ntab"><tbody>${P.rows.map(([a, b]) => `<tr><th scope="row">${/[;=<>!*]|\w\(|^(if|for|while)/.test(a) ? `<code>${hlCode(a)}</code>` : `<b>${esc(a)}</b>`}</th><td>${esc(b)}</td></tr>`).join("")}</tbody></table>` : "")
     + (P.li ? `<ul>${P.li.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "")
@@ -3034,7 +3034,7 @@ function renderGhiBai(lab) {
 function renderQuiz(lab, LC) {
   const key = "q:" + lab.id, Q = LC.quiz, pr = getProg(), prev = (pr.quiz || {})[lab.id];
   if (missionDone(key) && prev) {
-    $("learn").innerHTML = `<div class="learn-in"><article class="lcard"><p class="lkick">Trắc nghiệm</p><h2>Con đã đạt ${esc(prev)}.</h2><p>Bài trắc nghiệm của lab này đã hoàn thành.</p><div class="lnav"><button type="button" id="qRe">Làm lại để ôn tập</button><button type="button" class="primary big" id="qCert">Xem chứng chỉ</button></div></article></div>`;
+    $("learn").innerHTML = `<div class="learn-in"><article class="lcard"><p class="lkick">Trắc nghiệm</p><h2>Con đã đạt ${esc(prev)}.</h2><p>Bài trắc nghiệm của bài này đã hoàn thành.</p><div class="lnav"><button type="button" id="qRe">Làm lại để ôn tập</button><button type="button" class="primary big" id="qCert">Xem chứng chỉ</button></div></article></div>`;
     $("qCert").onclick = () => showLabDone(lab, false); $("qRe").onclick = () => drawQuiz(lab, LC, true); return;
   }
   drawQuiz(lab, LC, false);
@@ -3085,7 +3085,7 @@ function drawCert(cv, lab, d) {
   g.textAlign = "center"; g.fillStyle = "#0b3b35";
   g.font = F(600, 26); g.fillText("TRƯỜNG THCS VÀ THPT ĐINH THIỆN LÝ  ·  TIN HỌC 8  ·  ARDUINO", W / 2, 160);
   g.font = F(800, 66); g.fillText("CHỨNG NHẬN HOÀN THÀNH", W / 2, 262);
-  g.fillStyle = "#b07a1e"; g.font = F(700, 40); g.fillText(`Lab ${lab.n}: ${lab.title}`, W / 2, 330);
+  g.fillStyle = "#b07a1e"; g.font = F(700, 40); g.fillText(lab.title, W / 2, 330);
   g.fillStyle = "#5b6b66"; g.font = F(500, 28); g.fillText("Chứng nhận học sinh", W / 2, 410);
   g.fillStyle = "#0f1a17"; g.font = F(800, 64); g.fillText(d.name || "(chưa nhập họ tên)", W / 2, 490);
   g.fillStyle = "#5b6b66"; g.font = F(600, 32); g.fillText(`Lớp ${d.cls || "..."}`, W / 2, 545);
@@ -3100,17 +3100,17 @@ function drawCert(cv, lab, d) {
 function showLabDone(lab, fresh) {
   if (fresh) { fanfare(); confetti(true); }
   const pr = getProg(), idx = LABS.indexOf(lab), nextLab = LABS.slice(idx + 1).find(l => !l.them);
-  $("celCard").innerHTML = `<p class="cel-kicker">Lab ${lab.n} hoàn thành</p><h2 id="celTitle">${esc(pick(PRAISE_LAB))}</h2>
+  $("celCard").innerHTML = `<p class="cel-kicker">Hoàn thành bài: ${esc(lab.title)}</p><h2 id="celTitle">${esc(pick(PRAISE_LAB))}</h2>
     <div class="cel-form"><label>Họ và tên<input id="cName" autocomplete="name" value="${esc(pr.name || "")}"></label><label>Lớp${clsSelect("cCls", pr.cls)}</label></div>
-    <canvas id="certCv" class="cert-cv" role="img" aria-label="Chứng chỉ hoàn thành Lab ${lab.n}"></canvas>
-    <ol class="cel-next"><li>Kiểm tra họ tên và lớp, rồi bấm <b>Tải chứng chỉ</b>.</li><li>Nộp file ảnh chứng chỉ lên bài tập Canvas "Chứng chỉ Lab ${lab.n}".</li></ol>
-    <div class="cel-btns"><button class="primary big" id="certDl">Tải chứng chỉ (PNG)</button>${nextLab ? `<a class="btnlink" href="lab.html#${nextLab.id}">Sang Lab ${nextLab.n}</a>` : ""}<a class="btnlink" href="./">Về trang chủ</a><button data-cel="stay">Đóng</button></div>`;
+    <canvas id="certCv" class="cert-cv" role="img" aria-label="Chứng chỉ hoàn thành bài ${esc(lab.title)}"></canvas>
+    <ol class="cel-next"><li>Kiểm tra họ tên và lớp, rồi bấm <b>Tải chứng chỉ</b>.</li><li>Nộp file ảnh chứng chỉ lên bài tập [Cá nhân] trên Canvas.</li></ol>
+    <div class="cel-btns"><button class="primary big" id="certDl">Tải chứng chỉ (PNG)</button>${nextLab ? `<a class="btnlink" href="lab.html#${nextLab.id}">Bài tiếp theo: ${esc(nextLab.title)}</a>` : ""}<a class="btnlink" href="./">Về trang chủ</a><button data-cel="stay">Đóng</button></div>`;
   const upd = () => { setProg(p => { p.name = $("cName").value.trim(); p.cls = $("cCls").value.trim(); }); drawCert($("certCv"), lab, certData(lab)); };
   for (const id of ["cName", "cCls"]) { $(id).addEventListener("input", upd); $(id).addEventListener("change", upd); }
   $("certDl").onclick = () => {
     const d = certData(lab); if (!d.name || !d.cls) { toast("Nhập họ tên và lớp trước khi tải."); ($("cName").value ? $("cCls") : $("cName")).focus(); return; }
     drawCert($("certCv"), lab, d);
-    const a = document.createElement("a"); a.download = `ChungChi_Lab${lab.n}_${normText(d.name).replace(/[^a-z0-9]+/g, "_")}_${normText(d.cls)}.png`; a.href = $("certCv").toDataURL("image/png"); document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement("a"); a.download = `ChungChi_${lab.ma}_${normText(d.name).replace(/[^a-z0-9]+/g, "_")}_${normText(d.cls)}.png`; a.href = $("certCv").toDataURL("image/png"); document.body.appendChild(a); a.click(); a.remove();
   };
   drawCert($("certCv"), lab, certData(lab));
   if (document.fonts) document.fonts.ready.then(() => { if ($("certCv")) drawCert($("certCv"), lab, certData(lab)); });
@@ -3135,11 +3135,11 @@ function openGroup(token, li) {
   let box = $("gbox");
   if (!box) { box = document.createElement("div"); box.id = "gbox"; box.className = "gbox"; document.querySelector("#p1 .task").after(box); }
   const gi = getGrp();
-  const vf = `video/Video_Lab${LABS.find(l => l.id === g.lab).n}_${li ? "NangCao" : "CoBan"}.mp4`;
+  const vf = `video/Video_${LABS.find(l => l.id === g.lab).ma}_${li ? "NangCao" : "CoBan"}.mp4`;
   box.innerHTML = `<details class="gvid" open><summary>Video kết quả mong đợi (mô phỏng)</summary><video src="${vf}" controls playsinline preload="metadata"></video><p class="small">Mạch thật của nhóm cần chạy giống video này.</p></details>
     <div class="gform"><label>Lớp${clsSelect("gCls", gi.cls)}</label><label>Nhóm số<input id="gNo" inputmode="numeric" placeholder="1" value="${esc(gi.no || "")}"></label></div>
     <p class="small" id="gStat">Lắp mạch đúng đề trên web trước. Khi sơ đồ đúng, hệ thống cho mã sơ đồ. Chưa có mã thì chưa lắp mạch thật.</p>
-    <div class="gdl"><button type="button" id="gHint">Gợi ý code</button><a class="btnlink" href="phieu/Phieu_Nhom_Lab${LABS.find(l => l.id === g.lab).n}.docx" download>Tải phiếu nhóm (.docx)</a></div>`;
+    <div class="gdl"><button type="button" id="gHint">Gợi ý code</button><a class="btnlink" href="phieu/Phieu_Nhom_${LABS.find(l => l.id === g.lab).ma}.docx" download>Tải phiếu nhóm (.docx)</a></div>`;
   for (const id of ["gCls", "gNo"]) for (const ev of ["input", "change"]) $(id).addEventListener(ev, () => { try { localStorage.setItem(GKEY, JSON.stringify({ cls: $("gCls").value.trim(), no: $("gNo").value.trim() })); } catch (_) { } });
   $("gHint").onclick = () => showHints(0);
 }
@@ -3288,7 +3288,7 @@ PRESETS.b10m = { week: 20, title: "Gần thì đèn sáng", text: "Lắp cảm b
   goals: [need("U1", 12, "Cảm biến siêu âm"), need("L1", 9, "LED"), safe, when("Vật ở 15 đến 28 cm: đèn sáng", () => { const d = val("U1").value; return d >= 15 && d <= 28 && lit(9); }), when("Vật ở 32 đến 80 cm: đèn tắt", () => { const d = val("U1").value; return d >= 32 && d <= 80 && !lit(9); })] };
 // Gợi ý 2 mức cho nhiệm vụ mới
 Object.assign(HINTS, {
-  b6m: { 3: { a: "Trong nhánh if, đèn cần làm 4 việc: bật, chờ, tắt, chờ. Nhánh if ở dòng {L} đang có mấy lệnh?", b: "Thêm vào nhánh if: delay(200); digitalWrite(9, LOW); delay(200); giống code Blink của Lab 1.", find: IFL, st: "delay" } },
+  b6m: { 3: { a: "Trong nhánh if, đèn cần làm 4 việc: bật, chờ, tắt, chờ. Nhánh if ở dòng {L} đang có mấy lệnh?", b: "Thêm vào nhánh if: delay(200); digitalWrite(9, LOW); delay(200); giống code Blink của bài đèn LED.", find: IFL, st: "delay" } },
   b7r: { 3: { a: "Kéo thanh biến trở hết về bên trái rồi xem Serial Monitor.", b: "Biến trở ở hết một đầu thì analogRead(A2) gần 0. Kéo thanh hết cỡ, không dừng ở giữa.", find: /analogRead/, st: "pot" }, 4: { a: "Kéo thanh biến trở hết về bên phải rồi xem Serial Monitor.", b: "Đầu kia của biến trở cho số gần 1023. Kéo thanh hết cỡ.", find: /analogRead/, st: "pot" } },
   b8m: { 3: { a: "Kéo rèm cho số ở khoảng 350 rồi nhìn đèn. Điều kiện ở dòng {L} đang dùng ngưỡng nào?", b: "Ngưỡng 300 làm đèn bật quá sớm. Chọn ngưỡng nằm giữa 440 và 460, ví dụ 450.", find: IFL, st: "threshold" }, 4: { a: "Kéo rèm đóng hết, tắt đèn trần cho thật tối. Đèn có sáng không?", b: "Tối hẳn thì số lớn hơn 460. Điều kiện ở dòng {L} phải đúng với số đó.", find: IFL, st: "threshold" } },
   b9a: { 3: { a: "Kéo điện thoại tới vạch 40 cm, đọc số trên Serial Monitor. Số đó có nhỏ hơn ngưỡng ở dòng {L} không?", b: "Đèn flash cách 40 cm cho số khoảng 270. Ngưỡng ở dòng {L} phải lớn hơn số đó nhưng nhỏ hơn số lúc không có lửa (676).", find: IFL, st: "flame" }, 4: { a: "Tắt đèn flash rồi xem Serial Monitor in số bao nhiêu.", b: "Không có lửa thì số khoảng 676. Ngưỡng phải nhỏ hơn 676 để đèn tắt.", find: IFL, st: "flame" } },

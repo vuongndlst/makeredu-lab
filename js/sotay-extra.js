@@ -19,7 +19,7 @@ ST.unshift(
     rows: [["Chân AO", "Nối vào A0 đến A3, đọc bằng analogRead"], ["Chân DO", "Nối vào chân digital, đọc bằng digitalRead"], ["Đèn báo trên module", "Sáng khi DO đổi trạng thái, giúp chỉnh ngưỡng"]],
     tips: ["Ở nhiều module, DO ở mức LOW khi phát hiện (có lửa, có vật cản). Cần đo thử để biết.", "Cảm biến MakerEdu trong bài chỉ có một chân tín hiệu analog."], see: ["digital-analog", "rule-flip"] },
   { id: "rule-new", cat: "rule", name: "Gặp linh kiện lạ thì làm gì", tag: "quy trình 4 bước",
-    what: "Khi gặp một module chưa học, áp dụng cùng một quy trình như các bài trong lab.",
+    what: "Khi gặp một module chưa học, áp dụng cùng một quy trình như các bài đã học.",
     rows: [["Bước 1. Đọc chân", "Tìm chân nguồn, đất và tín hiệu in trên mạch."], ["Bước 2. Xác định loại tín hiệu", "Digital (hai mức) hay analog (dải số)? Đầu vào hay đầu ra?"], ["Bước 3. Đo thử", "Chạy chương trình in giá trị ra Serial Monitor, ghi lại kết quả."], ["Bước 4. Viết chương trình", "Chọn ngưỡng từ số đã đo, rồi viết lệnh if."]],
     tips: ["Tìm kiếm bằng tên in trên module kèm từ Arduino, ví dụ: HC-SR04 Arduino.", "Tài liệu kỹ thuật của linh kiện gọi là datasheet."], see: ["io", "rule-module"] }
 );

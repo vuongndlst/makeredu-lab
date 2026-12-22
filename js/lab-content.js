@@ -13,7 +13,7 @@ const LAB_CONTENT = {
       { title: "Arduino là gì?", lead: "Nhìn ảnh bo mạch. Tìm con chip lớn nhất, số 5 trên ảnh.",
         img: ["img/uno.jpg", "Vietduino Uno: (1) cổng USB-C, (2) nút RESET, (3) chân digital, (4) đèn nguồn, (5) vi điều khiển, (6) chân analog, (7) jack nguồn."],
         p: ["Con chip số 5 là vi điều khiển. Vi điều khiển là một máy tính rất nhỏ: nó lưu chương trình, đọc cảm biến và bật tắt thiết bị.",
-            "Mạch Arduino thường có 3 phần: cảm biến gửi tín hiệu vào bo, bo chạy chương trình, rồi bo điều khiển đèn, còi hoặc động cơ. Lab 1 làm phần điều khiển đèn. Các lab sau nối thêm cảm biến.",
+            "Mạch Arduino thường có 3 phần: cảm biến gửi tín hiệu vào bo, bo chạy chương trình, rồi bo điều khiển đèn, còi hoặc động cơ. Bài đầu tiên làm phần điều khiển đèn. Các bài sau nối thêm cảm biến.",
             "Lớp mình dùng bo Vietduino Uno. Chương trình viết cho Arduino Uno chạy được trên bo này."],
         q: { text: "Bộ phận nào lưu và chạy chương trình con nạp vào?", opts: ["Vi điều khiển ATmega328P", "Cổng cắm cáp USB-C", "Đèn báo nguồn ON", "Nút nhấn RESET"],
              hint: "Đọc lại câu đầu của đoạn chữ: con chip số 5 làm những việc gì?",
@@ -319,7 +319,7 @@ const LAB_CONTENT = {
 
 /* Bài nhóm: không có liên kết từ trang chủ. Giáo viên gửi link trong assignment Canvas. */
 const GROUP_TASKS = {
-  "nhom1-r8d4k": { lab: "lab1", title: "Bài nhóm Lab 1: Đèn giao thông",
+  "nhom1-r8d4k": { lab: "lab1", title: "Bài nhóm: Đèn giao thông",
     levels: [
       { id: "co-ban", name: "Cơ bản", preset: "g1a",
         req: "Lắp LED đỏ ở D9 và LED xanh ở D10. Viết chương trình cho hai LED sáng luân phiên: LED đỏ sáng 1 giây (LED xanh tắt), rồi LED xanh sáng 1 giây (LED đỏ tắt), lặp lại liên tục.",
@@ -336,7 +336,7 @@ const GROUP_TASKS = {
           { name: "Khung code", code: true, lines: ["void loop() {", "  // Pha đỏ", "  digitalWrite(9, HIGH);", "  digitalWrite(10, LOW);", "  digitalWrite(11, ____);", "  delay(______);", "", "  // Pha xanh: con tự viết", "", "  // Pha vàng: con tự viết", "}"] },
         ] },
     ] },
-  "nhom2-k3w7p": { lab: "lab2", title: "Bài nhóm Lab 5: Đèn hậu xe đạp",
+  "nhom2-k3w7p": { lab: "lab2", title: "Bài nhóm: Đèn hậu xe đạp",
     levels: [
       { id: "co-ban", name: "Cơ bản", preset: "g2a",
         req: "Lắp nút nhấn ở D12, biến trở ở A2, LED ở D9. LED nháy liên tục. Vặn biến trở để đổi tốc độ nháy: thời gian sáng và thời gian tắt đều bằng giá trị analogRead(A2), tính bằng mili giây. Giữ nút thì LED dừng nháy và tắt.",
@@ -353,7 +353,7 @@ const GROUP_TASKS = {
           { name: "Khung code", code: true, lines: ["bool dangBat = false;", "int truocDo = LOW;", "", "void loop() {", "  int bayGio = digitalRead(12);", "  if (bayGio == HIGH && truocDo == ____) {", "    dangBat = ________;", "  }", "  truocDo = bayGio;", "  // Con tự viết: dangBat đúng thì đọc biến trở,", "  // đổi sang 0-255 bằng map, rồi analogWrite", "  delay(20);", "}"] },
         ] },
     ] },
-  "nhom3-h5n2q": { lab: "lab3", title: "Bài nhóm Lab 2: Đèn ngủ thông minh",
+  "nhom3-h5n2q": { lab: "lab3", title: "Bài nhóm: Đèn ngủ tự động",
     levels: [
       { id: "co-ban", name: "Cơ bản", preset: "g3a",
         req: "Đèn ngủ 2 mức. Cảm biến ánh sáng ở A1, LED ở D9. Phòng sáng: LED tắt. Hơi tối: LED sáng mờ (analogWrite 40). Rất tối: LED sáng rõ (analogWrite 255). Nhóm tự đo cảm biến trên mạch thật để chọn 2 ngưỡng.",
@@ -370,7 +370,7 @@ const GROUP_TASKS = {
           { name: "Khung code", code: true, lines: ["  if (lightValue > ______) {", "    digitalWrite(9, HIGH);", "    digitalWrite(10, HIGH);", "    digitalWrite(11, HIGH);", "    Serial.println(\"Toi\");", "  } else if (lightValue > ______) {", "    // Con tự viết mức Vừa", "  } else {", "    // Con tự viết mức Sáng", "  }"] },
         ] },
     ] },
-  "nhom4-t8c4m": { lab: "lab4", title: "Bài nhóm Lab 3: Báo cháy có còi",
+  "nhom4-t8c4m": { lab: "lab4", title: "Bài nhóm: Báo cháy có còi",
     levels: [
       { id: "co-ban", name: "Cơ bản", preset: "g4a",
         req: "Cảm biến lửa ở A0, LED ở D9, còi ở D11. Có lửa: LED nháy (sáng 0,2 giây, tắt 0,2 giây) và còi kêu. Không có lửa: LED tắt, còi im. Nhóm tự đo cảm biến để chọn ngưỡng.",
@@ -387,7 +387,7 @@ const GROUP_TASKS = {
           { name: "Khung code", code: true, lines: ["void loop() {", "  int flameValue = analogRead(A0);", "  if (flameValue < ______) {          // lửa ở gần", "    // Con tự viết: bật LED, hú còi 2 tần số", "  } else if (flameValue < ______) {   // lửa ở xa", "    // Con chép phần báo cháy của mức cơ bản", "  } else {", "    // Con tự viết: tắt LED, tắt còi", "  }", "}"] },
         ] },
     ] },
-  "nhom5-v6j9s": { lab: "lab5", title: "Bài nhóm Lab 4: Cảnh báo vật cản",
+  "nhom5-v6j9s": { lab: "lab5", title: "Bài nhóm: Cảnh báo vật cản",
     levels: [
       { id: "co-ban", name: "Cơ bản", preset: "g5a",
         req: "Cảm biến siêu âm ở cổng D12,13 (cáp 4 chân), LED đỏ ở D9. In khoảng cách ra Serial Monitor. Vật gần hơn 30 cm thì LED sáng, xa hơn thì LED tắt.",

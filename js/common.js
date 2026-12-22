@@ -4,12 +4,12 @@ const LOP_8 = Array.from({ length: 10 }, (_, i) => "8A" + (i + 1));
 // id giữ như cũ để không mất tiến độ đã lưu; n là số hiện cho học sinh (đánh số lại 22/12/2026).
 // Danh sách lab. Nhiệm vụ = mã bài trong PRESETS của lab.html.
 const LABS = [
-  { id: "lab1", n: 1, title: "Đèn LED", sub: "Lý thuyết, chạy Blink, đổi nhịp nháy, sửa lỗi code, ghi bài, trắc nghiệm", parts: ["led"], missions: ["t:lab1", "b1", "b1m", "b12", "g:lab1", "q:lab1"] },
-  { id: "lab3", n: 2, title: "Đèn tự bật khi tối", sub: "Lý thuyết, đo ánh sáng, chọn ngưỡng, sửa lỗi, ghi bài, trắc nghiệm", parts: ["light"], missions: ["t:lab3", "m_as", "b8m", "b14", "g:lab3", "q:lab3"] },
-  { id: "lab4", n: 3, title: "Báo cháy", sub: "Lý thuyết, đo cảm biến lửa, báo cháy bằng đèn, sửa lỗi, ghi bài, trắc nghiệm", parts: ["flame", "buzzer"], missions: ["t:lab4", "m_lua", "b9a", "loi_bc", "g:lab4", "q:lab4"] },
-  { id: "lab5", n: 4, title: "Cảnh báo khoảng cách", sub: "Lý thuyết, đo khoảng cách, gần thì đèn sáng, sửa code FeelTech, ghi bài, trắc nghiệm", parts: ["ultra"], missions: ["t:lab5", "b10", "b10m", "b15", "g:lab5", "q:lab5"] },
+  { id: "lab1", n: 1, ma: "DenLED", title: "Lập trình đèn LED", sub: "Lý thuyết, chạy Blink, đổi nhịp nháy, sửa lỗi code, ghi bài, trắc nghiệm", parts: ["led"], missions: ["t:lab1", "b1", "b1m", "b12", "g:lab1", "q:lab1"] },
+  { id: "lab3", n: 2, ma: "DenNguTuDong", title: "Đèn ngủ tự động với cảm biến ánh sáng", sub: "Lý thuyết, đo ánh sáng, chọn ngưỡng, sửa lỗi, ghi bài, trắc nghiệm", parts: ["light"], missions: ["t:lab3", "m_as", "b8m", "b14", "g:lab3", "q:lab3"] },
+  { id: "lab4", n: 3, ma: "BaoChay", title: "Báo cháy với cảm biến lửa và còi", sub: "Lý thuyết, đo cảm biến lửa, báo cháy bằng đèn, sửa lỗi, ghi bài, trắc nghiệm", parts: ["flame", "buzzer"], missions: ["t:lab4", "m_lua", "b9a", "loi_bc", "g:lab4", "q:lab4"] },
+  { id: "lab5", n: 4, ma: "VatCan", title: "Cảnh báo vật cản với cảm biến siêu âm", sub: "Lý thuyết, đo khoảng cách, gần thì đèn sáng, sửa code FeelTech, ghi bài, trắc nghiệm", parts: ["ultra"], missions: ["t:lab5", "b10", "b10m", "b15", "g:lab5", "q:lab5"] },
   // them: true = tự học thêm, không dạy trên lớp, không tính vào tiến độ (thầy chốt 22/12/2026)
-  { id: "lab2", n: 5, them: true, title: "Nút nhấn và biến trở", sub: "Lý thuyết, nút bật đèn, giữ nút thì nháy, đọc biến trở, sửa lỗi, ghi bài, trắc nghiệm", parts: ["button", "pot"], missions: ["t:lab2", "b6", "b6m", "b7r", "loi_nut", "g:lab2", "q:lab2"] },
+  { id: "lab2", n: 5, them: true, ma: "DenXeDap", title: "Đèn xe đạp với nút nhấn và biến trở", sub: "Lý thuyết, nút bật đèn, giữ nút thì nháy, đọc biến trở, sửa lỗi, ghi bài, trắc nghiệm", parts: ["button", "pot"], missions: ["t:lab2", "b6", "b6m", "b7r", "loi_nut", "g:lab2", "q:lab2"] },
 ];
 const PROJECTS = [
   { id: "p1", title: "TechSense Park", sub: "Hỗ trợ lùi xe: siêu âm, 3 đèn, còi" },

@@ -4,7 +4,7 @@
    Code ví dụ đã biên dịch thử cho Arduino Uno. */
 const LAB_NOTES = {
   lab1: {
-    title: "Lab 1. Đèn LED: tín hiệu ra digital",
+    title: "Đèn LED: tín hiệu ra digital",
     parts: [
       { h: "1. Bo mạch và module", li: [
         "Vi điều khiển ATmega328P lưu và chạy chương trình.",
@@ -23,7 +23,7 @@ const LAB_NOTES = {
     ],
   },
   lab2: {
-    title: "Lab 5. Nút nhấn và biến trở: tín hiệu vào",
+    title: "Nút nhấn và biến trở: tín hiệu vào",
     parts: [
       { h: "1. Hai loại tín hiệu vào", rows: [
         ["Digital", "2 mức: HIGH hoặc LOW. Ví dụ: nút nhấn."],
@@ -41,7 +41,7 @@ const LAB_NOTES = {
     ],
   },
   lab3: {
-    title: "Lab 2. Cảm biến ánh sáng: ngưỡng và so sánh",
+    title: "Cảm biến ánh sáng: ngưỡng và so sánh",
     parts: [
       { h: "1. Cảm biến ánh sáng MakerEdu", li: [
         "Cho tín hiệu analog, đọc bằng analogRead(A1).",
@@ -57,7 +57,7 @@ const LAB_NOTES = {
     ],
   },
   lab4: {
-    title: "Lab 3. Cảm biến lửa và còi: mạch báo cháy",
+    title: "Cảm biến lửa và còi: mạch báo cháy",
     parts: [
       { h: "1. Cảm biến lửa", li: [
         "Nhận ánh sáng hồng ngoại do lửa phát ra; đọc bằng analogRead(A0).",
@@ -73,7 +73,7 @@ const LAB_NOTES = {
     ],
   },
   lab5: {
-    title: "Lab 4. Cảm biến siêu âm: đo khoảng cách",
+    title: "Cảm biến siêu âm: đo khoảng cách",
     parts: [
       { h: "1. Cảm biến siêu âm (cổng D12,13)", rows: [
         ["Trig (chân 13)", "Phát sóng siêu âm khi nhận xung dài 10 micro giây."],
