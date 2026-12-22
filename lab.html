@@ -279,6 +279,10 @@ label.opt { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; 
 .qitem.wrong .fb { color: var(--err); } .qitem.right .fb { color: var(--ok); }
 .cert-cv { width: 100%; max-width: 480px; height: auto; aspect-ratio: 1600 / 1000; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.15); margin: 6px auto; display: block; }
 body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #nextMis { display: none !important; }
+.modetag { font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 99px; white-space: nowrap; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+.modetag.nhom { background: var(--warn-soft); color: var(--fg); border-color: var(--warn); }
+.hcode { counter-reset: d; } .hcode .cl { counter-increment: d; } .hcode .cl::before { content: counter(d); display: inline-block; width: 2.2em; margin-right: 1em; text-align: right; opacity: .55; user-select: none; }
+.luyen { border-top: 1px solid var(--line); padding-top: 10px; font-size: 14px; }
 .lvl { border-radius: 99px; padding: 6px 14px; font-weight: 700; } .lvl[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .gbox { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--accent); border-radius: 12px; background: var(--accent-soft); }
 .htabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 6px 0 10px; } .htabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -321,6 +325,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
   <header class="top">
     <a class="home" href="./">← Trang chủ</a>
     <h1 id="labTitle">Bàn thí nghiệm MakerEdu</h1>
+    <span id="modeTag" class="modetag" hidden></span>
     <nav class="pills" id="pills" aria-label="Nhiệm vụ trong lab"></nav>
     <span class="sp"></span>
     <button id="whoBtn" type="button" hidden title="Đổi họ tên hoặc lớp"></button>
@@ -407,6 +412,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
 <script src="js/sotay-data.js"></script>
 <script src="js/lab-content.js"></script>
 <script src="js/lab-notes.js"></script>
+<script src="js/lab-hieu.js"></script>
 <script src="js/xuong.js"></script>
 <script>
 "use strict";
@@ -2776,9 +2782,13 @@ function openMission(lab, i, key) {
   celebrated = missionDone(CUR.key) && false;
   renderLabHead(); $("cel").hidden = true;
 }
+const laLuyen = k => LABS.some(l => (l.luyen || []).includes(k));
+// Nhãn cạnh tên bài: học cá nhân (có nhập họ tên, lớp) hay làm nhóm (không nhập gì)
+function nhanMuc(m) { const t = $("modeTag"); t.hidden = !m; t.className = "modetag" + (m === "nhom" ? " nhom" : ""); t.textContent = m === "nhom" ? "Làm nhóm" : "Học cá nhân"; }
 function renderLabHead() {
   const lab = CUR.lab;
-  $("labTitle").textContent = lab ? lab.title : (PROJECTS.find(p => p.id === CUR.key) || { title: "Thí nghiệm tự do" }).title;
+  $("labTitle").textContent = lab ? lab.title : (PROJECTS.find(p => p.id === CUR.key) || (laLuyen(CUR.key) ? { title: "Luyện thêm: " + PRESETS[CUR.key].title } : { title: "Thí nghiệm tự do" })).title;
+  nhanMuc(lab ? "canhan" : "");
   document.title = $("labTitle").textContent + " · Bàn thí nghiệm MakerEdu";
   $("pills").innerHTML = lab ? lab.missions.map((k, i) => {
     const done = missionDone(k), open = missionUnlocked(lab, i), cur = i === CUR.i;
@@ -2808,7 +2818,7 @@ function route() {
     while (i > 0 && !missionUnlocked(lab, i)) i--;
     openMission(lab, i); return;
   }
-  openMission(null, 0, PRESETS[h] && (/^p\d$/.test(h) || h === "free" || /^x_/.test(h)) ? h : "free");
+  openMission(null, 0, PRESETS[h] && (/^p\d$/.test(h) || h === "free" || /^x_/.test(h) || laLuyen(h)) ? h : "free");
 }
 window.addEventListener("hashchange", route);
 
@@ -2861,9 +2871,9 @@ function need3D() {
 
 // Khoi dong
 /* ===== Lý thuyết, trắc nghiệm, chứng chỉ PNG, bài nhóm ===== */
-const misTitle = k => k.startsWith("t:") ? "Lý thuyết" : k.startsWith("g:") ? "Ghi bài" : k.startsWith("q:") ? "Trắc nghiệm" : (PRESETS[k] || {}).title || k;
-const misShort = (k, i, lab) => k.startsWith("t:") ? "LT" : k.startsWith("g:") ? "GB" : k.startsWith("q:") ? "TN" : String(lab.missions.filter((x, j) => j <= i && !isLearn(x)).length);
-function misLabel() { const ms = CUR.lab ? CUR.lab.missions.filter(k => !isLearn(k)) : []; return ms.includes(CUR.key) ? `Nhiệm vụ ${ms.indexOf(CUR.key) + 1}/${ms.length}` : ""; }
+const misTitle = k => k.startsWith("t:") ? "Lý thuyết" : k.startsWith("h:") ? "Đọc hiểu code" : k.startsWith("g:") ? "Ghi bài" : k.startsWith("q:") ? "Trắc nghiệm" : (PRESETS[k] || {}).title || k;
+const misShort = (k, i, lab) => ({ t: "LT", h: "HC", g: "GB", q: "TN" })[isLearn(k) ? k[0] : ""] || "CT";
+function misLabel() { const ms = CUR.lab ? CUR.lab.missions.filter(k => !isLearn(k)) : []; return ms.includes(CUR.key) ? "Chạy thử" : ""; }
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function showLearn(on) { $("learn").hidden = !on; document.querySelector(".steps").hidden = on; document.querySelector(".main").hidden = on; if (on) $("learn").scrollTop = 0; }
 
@@ -2873,6 +2883,7 @@ function openLearn(lab, key) {
   const LC = LAB_CONTENT[lab.id];
   if (!LC) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Bài này chưa có nội dung ${key.startsWith("t:") ? "lý thuyết" : "trắc nghiệm"}.</p></div></div>`; return; }
   if (key.startsWith("t:")) { const pr = getProg(), reached = ((pr.theory || {})[lab.id] || 0); renderTheory(lab, LC, missionDone(key) ? 0 : reached); }
+  else if (key.startsWith("h:")) renderHieu(lab, 0);
   else if (key.startsWith("g:")) renderGhiBai(lab);
   else renderQuiz(lab, LC);
 }
@@ -2895,7 +2906,7 @@ const clsSelect = (id, v) => `<select id="${id}"><option value="">Chọn lớp</
 function showGate(lab, edit) {
   document.body.classList.remove("group"); GRP = null; showLearn(true); stopSim(); $("cel").hidden = true;
   const LC = LAB_CONTENT[lab.id] || {}, w = getProg();
-  $("learn").innerHTML = `<div class="learn-in"><article class="lcard gate"><p class="lkick">${edit ? "Đổi họ tên, lớp" : "Trước khi bắt đầu"}</p><h2>${esc(lab.title)}</h2>
+  $("learn").innerHTML = `<div class="learn-in"><article class="lcard gate"><p class="lkick">${edit ? "Đổi họ tên, lớp" : "Học cá nhân · mỗi bạn một máy"}</p><h2>${esc(lab.title)}</h2>
     ${LC.hook ? `<p class="llead">${esc(LC.hook)}</p>` : ""}
     ${ytBox(lab)}
     ${LC.goals ? `<div><h3>Học xong bài này, con:</h3><ul class="lgoals">${LC.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
@@ -3002,7 +3013,7 @@ function renderTheory(lab, LC, idx) {
   $("lNext").onclick = () => {
     if (idx < T.length - 1) return renderTheory(lab, LC, idx + 1);
     if (!missionDone(key)) setProg(p => { p.done[key] = today(); });
-    renderLabHead(); toast("Hoàn thành lý thuyết. Sang nhiệm vụ lắp mạch.");
+    renderLabHead(); toast("Hoàn thành lý thuyết. Sang bước chạy thử.");
     goHash(`${lab.id}-${lab.missions.indexOf(key) + 2}`);
   };
 }
@@ -3020,6 +3031,34 @@ function hlCode(src) {
       if (id) { const cls = HL_KW.has(id) ? "hk" : HL_CONST.has(id) ? "hv" : call ? "hf" : ""; return (cls ? `<span class="${cls}">${esc(id)}</span>` : esc(id)) + (call ? esc(call) : ""); }
       return esc(other || m);
     });
+}
+
+// ---------- Đọc hiểu code: đọc code có số dòng, trả lời từng câu. Không phải viết code ----------
+function renderHieu(lab, i) {
+  const H = LAB_HIEU[lab.id], key = "h:" + lab.id, c = H.q[i], xong = missionDone(key);
+  const order = shuffle(c.opts.map((_, j) => j)); let miss = 0;
+  $("learn").innerHTML = `<div class="learn-in"><div class="ldots" aria-hidden="true">${H.q.map((_, j) => `<i class="${xong || j < i ? "on" : ""} ${j === i ? "cur" : ""}"></i>`).join("")}</div>
+  <article class="lcard"><p class="lkick">Đọc hiểu code · Câu ${i + 1}/${H.q.length}</p><h2>${esc(H.ten)}</h2>
+    <p class="llead">Đọc các dòng đang tô sáng, rồi trả lời câu hỏi. Con không phải viết code ở bước này.</p>
+    <pre class="lcode hcode">${H.code.map((t, j) => `<span class="cl ${c.dong.includes(j + 1) ? "cur" : ""}">${esc(t) || " "}</span>`).join("")}</pre>
+    <div class="lq"><b>${esc(c.text)}</b><div class="opts">${order.map(j => `<button type="button" class="opt ${isGV() && j === 0 ? "gvkey" : ""}" data-o="${j}">${esc(c.opts[j])}</button>`).join("")}</div><p class="fb" id="hfb" role="status"></p></div></article>
+  <div class="lnav"><button type="button" id="hPrev" ${i ? "" : "disabled"}>← Câu trước</button><button type="button" class="primary big" id="hNext" ${xong || isGV() ? "" : "disabled"}>${i === H.q.length - 1 ? "Sang ghi bài →" : "Câu tiếp theo →"}</button></div></div>`;
+  $("learn").scrollTop = 0;
+  $("learn").querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    if (+b.dataset.o === 0) {
+      b.classList.add("ok"); $("learn").querySelectorAll(".opt").forEach(x => x.disabled = true);
+      $("hfb").className = "fb ok"; $("hfb").textContent = "Đúng. " + c.why; $("hNext").disabled = false; $("hNext").focus();
+    } else {
+      miss++; b.classList.add("bad"); b.disabled = true; $("hfb").className = "fb bad";
+      $("hfb").textContent = miss === 1 ? "Chưa đúng. Gợi ý: " + c.hint : "Chưa đúng. " + c.why + " Chọn lại.";
+    }
+  });
+  $("hPrev").onclick = () => renderHieu(lab, i - 1);
+  $("hNext").onclick = () => {
+    if (i < H.q.length - 1) return renderHieu(lab, i + 1);
+    if (!missionDone(key)) setProg(p => { p.done[key] = today(); });
+    renderLabHead(); goHash(`${lab.id}-${lab.missions.indexOf(key) + 2}`);
+  };
 }
 
 // ---------- Ghi bài vào vở (trước trắc nghiệm) ----------
@@ -3055,7 +3094,7 @@ function renderQuiz(lab, LC) {
 }
 function drawQuiz(lab, LC, practice) {
   const Q = shuffle(LC.quiz.map((q, i) => ({ q, i, order: shuffle(q.opts.map((_, j) => j)) })));
-  $("learn").innerHTML = `<div class="learn-in"><article class="lcard"><p class="lkick">Trắc nghiệm · ${Q.length} câu</p><h2>Kiểm tra cuối lab</h2><p>Đúng ít nhất ${LC.pass}/${Q.length} câu để nhận chứng chỉ. Sai thì được làm lại, câu hỏi và đáp án sẽ đổi thứ tự.</p>
+  $("learn").innerHTML = `<div class="learn-in"><article class="lcard"><p class="lkick">Trắc nghiệm · ${Q.length} câu</p><h2>Kiểm tra cuối bài</h2><p>Đúng ít nhất ${LC.pass}/${Q.length} câu để nhận chứng chỉ. Sai thì được làm lại, câu hỏi và đáp án sẽ đổi thứ tự.</p>
     <form id="qForm">${Q.map((it, n) => `<fieldset class="qitem" data-i="${it.i}"><legend><b>Câu ${n + 1}.</b> ${esc(it.q.text)}</legend>${it.q.code ? `<pre class="hl">${hlCode(it.q.code)}</pre>` : ""}
       <div class="opts">${it.order.map(j => `<label class="opt ${isGV() && j === 0 ? "gvkey" : ""}"><input type="radio" name="q${it.i}" value="${j}"> <span>${esc(it.q.opts[j])}</span></label>`).join("")}</div><p class="fb"></p></fieldset>`).join("")}
     <p class="fb" id="qRes" role="status"></p><div class="lnav"><span></span><button type="submit" class="primary big">Nộp bài</button></div></form></article></div>`;
@@ -3087,7 +3126,7 @@ function drawQuiz(lab, LC, practice) {
 function certData(lab) {
   const pr = getProg(), info = (pr.labs || {})[lab.id] || { date: today() }, score = info.score || (pr.quiz || {})[lab.id] || "";
   const n = pr.name || "", c = pr.cls || "";
-  return { name: n, cls: c, date: info.date, score, code: n && c ? labCode(n, c, lab.id, info.date, score) : "", nm: lab.missions.filter(k => !isLearn(k)).length, theory: lab.missions.includes("t:" + lab.id) };
+  return { name: n, cls: c, date: info.date, score, code: n && c ? labCode(n, c, lab.id, info.date, score) : "", theory: lab.missions.includes("t:" + lab.id) };
 }
 function drawCert(cv, lab, d) {
   const W = 1600, H = 1000, g = cv.getContext("2d"); cv.width = W; cv.height = H;
@@ -3104,7 +3143,7 @@ function drawCert(cv, lab, d) {
   g.fillStyle = "#0f1a17"; g.font = F(800, 64); g.fillText(d.name || "(chưa nhập họ tên)", W / 2, 490);
   g.fillStyle = "#5b6b66"; g.font = F(600, 32); g.fillText(`Lớp ${d.cls || "..."}`, W / 2, 545);
   g.font = F(500, 28); g.fillText("đã hoàn thành phần học cá nhân trên MakerEdu Lab.", W / 2, 600);
-  const rows = [["Ngày hoàn thành", d.date]]; if (d.theory) rows.push(["Lý thuyết", "Đạt"]); rows.push(["Nhiệm vụ mô phỏng", `${d.nm}/${d.nm} đạt`]); if (d.score) rows.push(["Trắc nghiệm", d.score]);
+  const rows = [["Ngày hoàn thành", d.date]]; if (d.theory) rows.push(["Lý thuyết", "Đạt"]); rows.push(["Chạy mô phỏng", "Đạt"]); if (d.score) rows.push(["Trắc nghiệm", d.score]);
   const cw = 300, x0 = W / 2 - cw * rows.length / 2;
   rows.forEach(([k, v], i) => { const cx = x0 + cw * i + cw / 2; g.fillStyle = "#5b6b66"; g.font = F(500, 24); g.fillText(k, cx, 690); g.fillStyle = "#0f1a17"; g.font = F(800, 36); g.fillText(v, cx, 738); });
   g.strokeStyle = "#c9c2ae"; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(260, 800); g.lineTo(W - 260, 800); g.stroke(); g.setLineDash([]);
@@ -3118,7 +3157,8 @@ function showLabDone(lab, fresh) {
     <div class="cel-form"><label>Họ và tên<input id="cName" autocomplete="name" value="${esc(pr.name || "")}"></label><label>Lớp${clsSelect("cCls", pr.cls)}</label></div>
     <canvas id="certCv" class="cert-cv" role="img" aria-label="Chứng chỉ hoàn thành bài ${esc(lab.title)}"></canvas>
     <ol class="cel-next"><li>Kiểm tra họ tên và lớp, rồi bấm <b>Tải chứng chỉ</b>.</li><li>Nộp file ảnh chứng chỉ lên bài tập [Cá nhân] trên Canvas.</li></ol>
-    <div class="cel-btns"><button class="primary big" id="certDl">Tải chứng chỉ (PNG)</button>${nextLab ? `<a class="btnlink" href="lab.html#${nextLab.id}">Bài tiếp theo: ${esc(nextLab.title)}</a>` : ""}<a class="btnlink" href="./">Về trang chủ</a><button data-cel="stay">Đóng</button></div>`;
+    <div class="cel-btns"><button class="primary big" id="certDl">Tải chứng chỉ (PNG)</button>${nextLab ? `<a class="btnlink" href="lab.html#${nextLab.id}">Bài tiếp theo: ${esc(nextLab.title)}</a>` : ""}<a class="btnlink" href="./">Về trang chủ</a><button data-cel="stay">Đóng</button></div>
+    <p class="luyen">Luyện thêm, không bắt buộc: ${(lab.luyen || []).map(k => `<a href="#${k}" data-cel="x">${esc(PRESETS[k].title)}</a>`).join(" · ")}</p>`;
   const upd = () => { setProg(p => { p.name = $("cName").value.trim(); p.cls = $("cCls").value.trim(); }); drawCert($("certCv"), lab, certData(lab)); };
   for (const id of ["cName", "cCls"]) { $(id).addEventListener("input", upd); $(id).addEventListener("change", upd); }
   $("certDl").onclick = () => {
@@ -3142,14 +3182,15 @@ function openGroup(token, li) {
   goStep(1); $("cel").hidden = true;
   $("labTitle").textContent = g.title; document.title = g.title + " · MakerEdu Lab";
   $("pills").innerHTML = g.levels.map((L, i) => `<button type="button" class="lvl" data-lv="${i}" aria-pressed="${i === li}">${esc(L.name)}</button>`).join("");
-  $("certBtn").hidden = true; $("nextMis").hidden = true; $("whoBtn").hidden = true;
+  $("certBtn").hidden = true; $("nextMis").hidden = true; $("whoBtn").hidden = true; nhanMuc("nhom");
   $("taskNo").textContent = `Bài nhóm · Mức ${lv.name}`; $("taskTitle").textContent = "Đề bài"; $("taskText").textContent = lv.req;
   let box = $("gbox");
   if (!box) { box = document.createElement("div"); box.id = "gbox"; box.className = "gbox"; document.querySelector("#p1 .task").after(box); }
   const vf = `video/Video_${LABS.find(l => l.id === g.lab).ma}_${li ? "NangCao" : "CoBan"}.mp4`;
   box.innerHTML = `<details class="gvid" open><summary>Video kết quả mong đợi (mô phỏng)</summary><video src="${vf}" controls playsinline preload="metadata"></video><p class="small">Mạch thật của nhóm cần chạy giống video này.</p></details>
-    <p class="small" id="gStat">Lắp mạch đúng đề trên web trước. Khi web báo Sơ đồ đúng: chụp sơ đồ dán vào phiếu, rồi lên nhận kit.</p>
-    <div class="gdl"><button type="button" id="gHint">Gợi ý code</button><a class="btnlink" href="phieu/Phieu_Nhom_${LABS.find(l => l.id === g.lab).ma}.docx" download>Tải phiếu nhóm (.docx)</a></div>`;
+    <p class="small"><b>Cả nhóm dùng chung một máy.</b> Không cần nhập họ tên hay lớp.</p>
+    <p class="small" id="gStat">Lắp mạch đúng đề trên web trước. Khi web báo Sơ đồ đúng: nhóm tự chụp sơ đồ, dán vào file Word phiếu nhóm, rồi lên nhận kit.</p>
+    <div class="gdl"><button type="button" id="gHint">Gợi ý code</button></div>`;
   $("gHint").onclick = () => showHints(0);
 }
 $("pills").addEventListener("click", e => { const b = e.target.closest("[data-lv]"); if (b && GRP) openGroup(GRP.token, +b.dataset.lv); });
@@ -3157,7 +3198,7 @@ function showGroupOk() {
   fanfare(); confetti(false);
   const lv = GRP.g.levels[GRP.li], more = GRP.li < GRP.g.levels.length - 1;
   $("celCard").innerHTML = `<p class="cel-kicker">Bài nhóm · Mức ${esc(lv.name)}</p><h2 id="celTitle">Sơ đồ đúng. Được lắp mạch thật.</h2>
-    <ol class="cel-next"><li>Đóng khung này, chụp sơ đồ trên web (Windows + Shift + S) rồi dán vào phiếu nhóm.</li><li>Lắp mạch thật đúng như sơ đồ. Kiểm tra lại GND, 5V, SIG trước khi cắm cáp USB.</li><li>Tự viết chương trình trong Arduino IDE rồi nạp. Cần thì bấm Gợi ý code.</li></ol>
+    <ol class="cel-next"><li>Đóng khung này, chụp sơ đồ trên web (Windows + Shift + S) rồi dán vào file Word phiếu nhóm.</li><li>Lắp mạch thật đúng như sơ đồ. Kiểm tra lại GND, 5V, SIG trước khi cắm cáp USB.</li><li>Tự viết chương trình trong Arduino IDE rồi nạp. Cần thì bấm Gợi ý code.</li></ol>
     <div class="cel-btns"><button class="primary big" id="gHint2">Gợi ý code</button>${more ? `<button id="gMore">Làm mức ${esc(GRP.g.levels[GRP.li + 1].name)}</button>` : ""}<button data-cel="stay">Đóng</button></div>`;
   $("gHint2").onclick = () => { $("cel").hidden = true; showHints(0); };
   if (more) $("gMore").onclick = () => openGroup(GRP.token, GRP.li + 1);
@@ -3166,7 +3207,7 @@ function showGroupOk() {
 setInterval(() => {
   if (!GRP || step !== 1) return;
   const ok = circuitReady();
-  if (ok && !GRP.ok) { GRP.ok = true; showGroupOk(); $("gStat").innerHTML = `<b style="color:var(--ok)">Sơ đồ đúng.</b> Chụp sơ đồ, dán vào phiếu nhóm, rồi lên nhận kit.`; }
+  if (ok && !GRP.ok) { GRP.ok = true; showGroupOk(); $("gStat").innerHTML = `<b style="color:var(--ok)">Sơ đồ đúng.</b> Chụp sơ đồ, dán vào file Word phiếu nhóm, rồi lên nhận kit.`; }
   else if (!ok && GRP.ok) { GRP.ok = false; $("gStat").textContent = "Sơ đồ đã thay đổi và chưa đúng đề. Lắp lại cho đúng."; }
 }, 500);
 

@@ -88,6 +88,7 @@ let cur = "rule-flip", cat = "rule";
 function tryLink(key) {
   const lab = labOf(key);
   if (lab) return `lab.html#${lab.id}-${lab.missions.indexOf(key) + 1}`;
+  if (LABS.some(l => (l.luyen || []).includes(key))) return `lab.html#${key}`;
   if (/^p\d$/.test(key)) return `lab.html#${key}`;
   return "lab.html#free";
 }

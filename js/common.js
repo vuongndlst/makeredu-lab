@@ -2,14 +2,15 @@
 "use strict";
 const LOP_8 = Array.from({ length: 10 }, (_, i) => "8A" + (i + 1));
 // id giữ như cũ để không mất tiến độ đã lưu; n là số hiện cho học sinh (đánh số lại 22/12/2026).
-// Danh sách lab. Nhiệm vụ = mã bài trong PRESETS của lab.html.
+// Danh sách bài. missions = các bước học cá nhân (bắt buộc): lý thuyết, chạy thử 1 mạch, đọc hiểu code, ghi bài, trắc nghiệm.
+// luyen = mã bài trong PRESETS của lab.html để luyện thêm, không bắt buộc, không tính vào chứng chỉ (thầy chốt 22/12/2026: phần cá nhân nhẹ thực hành).
 const LABS = [
-  { id: "lab1", n: 1, ma: "DenLED", title: "Lập trình đèn LED", sub: "Lý thuyết, chạy Blink, đổi nhịp nháy, sửa lỗi code, ghi bài, trắc nghiệm", parts: ["led"], missions: ["t:lab1", "b1", "b1m", "b12", "g:lab1", "q:lab1"] },
-  { id: "lab3", n: 2, ma: "DenNguTuDong", title: "Đèn ngủ tự động với cảm biến ánh sáng", sub: "Lý thuyết, đo ánh sáng, chọn ngưỡng, sửa lỗi, ghi bài, trắc nghiệm", parts: ["light"], missions: ["t:lab3", "m_as", "b8m", "b14", "g:lab3", "q:lab3"] },
-  { id: "lab4", n: 3, ma: "BaoChay", title: "Báo cháy với cảm biến lửa và còi", sub: "Lý thuyết, đo cảm biến lửa, báo cháy bằng đèn, sửa lỗi, ghi bài, trắc nghiệm", parts: ["flame", "buzzer"], missions: ["t:lab4", "m_lua", "b9a", "loi_bc", "g:lab4", "q:lab4"] },
-  { id: "lab5", n: 4, ma: "VatCan", title: "Cảnh báo vật cản với cảm biến siêu âm", sub: "Lý thuyết, đo khoảng cách, gần thì đèn sáng, sửa code FeelTech, ghi bài, trắc nghiệm", parts: ["ultra"], missions: ["t:lab5", "b10", "b10m", "b15", "g:lab5", "q:lab5"] },
+  { id: "lab1", n: 1, ma: "DenLED", title: "Lập trình đèn LED", sub: "Bo mạch và module, lệnh bật tắt LED, đọc hiểu code Blink", parts: ["led"], missions: ["t:lab1", "b1", "h:lab1", "g:lab1", "q:lab1"], luyen: ["b1m", "b12"] },
+  { id: "lab3", n: 2, ma: "DenNguTuDong", title: "Đèn ngủ tự động với cảm biến ánh sáng", sub: "Cảm biến ánh sáng, cách chọn ngưỡng, đọc hiểu câu lệnh if", parts: ["light"], missions: ["t:lab3", "m_as", "h:lab3", "g:lab3", "q:lab3"], luyen: ["b8m", "b14"] },
+  { id: "lab4", n: 3, ma: "BaoChay", title: "Báo cháy với cảm biến lửa và còi", sub: "Cảm biến lửa, còi, đọc hiểu code báo cháy", parts: ["flame", "buzzer"], missions: ["t:lab4", "m_lua", "h:lab4", "g:lab4", "q:lab4"], luyen: ["b9a", "loi_bc"] },
+  { id: "lab5", n: 4, ma: "VatCan", title: "Cảnh báo vật cản với cảm biến siêu âm", sub: "Sóng siêu âm, công thức tính khoảng cách, đọc hiểu code cảnh báo", parts: ["ultra"], missions: ["t:lab5", "b10", "h:lab5", "g:lab5", "q:lab5"], luyen: ["b10m", "b15"] },
   // them: true = tự học thêm, không dạy trên lớp, không tính vào tiến độ (thầy chốt 22/12/2026)
-  { id: "lab2", n: 5, them: true, ma: "DenXeDap", title: "Đèn xe đạp với nút nhấn và biến trở", sub: "Lý thuyết, nút bật đèn, giữ nút thì nháy, đọc biến trở, sửa lỗi, ghi bài, trắc nghiệm", parts: ["button", "pot"], missions: ["t:lab2", "b6", "b6m", "b7r", "loi_nut", "g:lab2", "q:lab2"] },
+  { id: "lab2", n: 5, them: true, ma: "DenXeDap", title: "Đèn xe đạp với nút nhấn và biến trở", sub: "Tín hiệu vào digital và analog, đọc hiểu code nút nhấn và biến trở", parts: ["button", "pot"], missions: ["t:lab2", "b6", "h:lab2", "g:lab2", "q:lab2"], luyen: ["b6m", "b7r", "loi_nut"] },
 ];
 // Video giới thiệu đầu bài trên kênh YouTube của thầy: [mã video, tiêu đề, thời lượng]. Ảnh bìa: img/vid_<ma>.jpg
 const VIDEO_GT = {
@@ -29,9 +30,10 @@ const PROJECTS = [
 const PKEY = "mel-progress-v1";
 function getProg() { try { return JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch (_) { return {}; } }
 function setProg(fn) { const p = getProg(); p.done = p.done || {}; p.labs = p.labs || {}; fn(p); try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (_) { } return p; }
-function missionDone(key) { return !!(getProg().done || {})[key]; }
-// Bước đặc biệt: "t:labN" lý thuyết, "g:labN" ghi bài, "q:labN" trắc nghiệm
-const isLearn = k => /^[tgq]:/.test(k);
+// Bạn đã có chứng chỉ trước khi thêm bước Đọc hiểu code thì bước đó coi như xong.
+function missionDone(key) { const p = getProg(); return !!(p.done || {})[key] || (key.startsWith("h:") && !!(p.labs || {})[key.slice(2)]); }
+// Bước đặc biệt: "t:labN" lý thuyết, "h:labN" đọc hiểu code, "g:labN" ghi bài, "q:labN" trắc nghiệm
+const isLearn = k => /^[thgq]:/.test(k);
 function labOf(key) { return LABS.find(l => l.missions.includes(key)); }
 function missionUnlocked(lab, i) { return isGV() || i === 0 || missionDone(lab.missions[i - 1]); }
 function labState(lab) { const n = lab.missions.filter(missionDone).length; return { n, total: lab.missions.length, done: n === lab.missions.length }; }

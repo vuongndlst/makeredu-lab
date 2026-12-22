@@ -7,7 +7,7 @@ const LAB_CONTENT = {
       "Nêu được việc của vi điều khiển, shield và 3 chân GND (chân âm), 5V (nguồn), SIG (Signal, tín hiệu).",
       "Lắp được module LED vào một cổng digital và ghi đúng số chân trong code.",
       "Giải thích được các lệnh pinMode, digitalWrite, delay trong code Blink.",
-      "Sửa được code để đổi nhịp nháy và để LED sáng rõ.",
+      "Chỉ ra được dòng cần đổi khi muốn LED nháy nhanh hay chậm hơn.",
     ],
     theory: [
       { title: "Arduino là gì?", lead: "Nhìn ảnh bo mạch. Tìm con chip lớn nhất, số 5 trên ảnh.",
@@ -60,7 +60,7 @@ const LAB_CONTENT = {
         why: "Các lệnh nằm trong setup() nên chỉ chạy một lần. loop() trống, nên sau đó LED tắt mãi." },
       { text: "Khi nối module bằng cáp 3 màu, dây đen phải cắm vào chân nào?", opts: ["Chân GND (chân âm, 0 V)", "Chân 5V (nguồn 5 V)", "Chân SIG (Signal, tín hiệu)", "Chân RESET trên bo"],
         hint: "Trong mạch điện, dây màu đen thường là dây gì?",
-        why: "Dây đen là dây đất, nối vào GND. Cắm sai có thể làm chập mạch." },
+        why: "Dây đen nối vào GND, là chân âm. Cắm sai có thể làm chập mạch." },
     ],
   },
   lab2: {
@@ -133,7 +133,7 @@ const LAB_CONTENT = {
       "Mở được Serial Monitor để xem số của cảm biến.",
       "Đo được giá trị cảm biến trong 3 tình huống và ghi lại.",
       "Chọn được ngưỡng và dấu so sánh dựa vào số đo thật.",
-      "Sửa được điều kiện if bị viết ngược.",
+      "Giải thích được vì sao đèn chạy ngược khi viết sai dấu so sánh.",
     ],
     theory: [
       { title: "Cảm biến ánh sáng", lead: "Nhìn ảnh. Tìm linh kiện hình tròn có đường vân ngoằn ngoèo.",
@@ -203,7 +203,7 @@ const LAB_CONTENT = {
       "Nêu được cảm biến lửa nhận biết lửa qua ánh sáng hồng ngoại.",
       "Đo được số cảm biến khi không có lửa và khi có lửa, rồi chọn ngưỡng.",
       "Dùng được tone và noTone để bật, tắt còi.",
-      "Sửa được điều kiện báo cháy bị viết ngược.",
+      "Giải thích được mạch làm gì khi điều kiện báo cháy bị viết ngược.",
     ],
     theory: [
       { title: "Cảm biến lửa", lead: "Đọc đoạn dưới. Tìm xem cảm biến nhận loại ánh sáng nào.",
@@ -261,15 +261,15 @@ const LAB_CONTENT = {
     goals: [
       "Giải thích được cách cảm biến siêu âm đo khoảng cách bằng thời gian sóng đi và về.",
       "Tính được khoảng cách theo công thức: thời gian × 0,034 ÷ 2.",
-      "In được khoảng cách lên Serial Monitor và bật đèn khi vật ở gần.",
-      "Sửa được code mẫu FeelTech theo yêu cầu.",
+      "Đọc được khoảng cách trên Serial Monitor.",
+      "Chỉ ra được dòng cần đổi khi muốn báo sớm hơn hoặc muộn hơn.",
     ],
     theory: [
       { title: "Cảm biến siêu âm", lead: "Nhìn ảnh. Tìm hai khối tròn ở mặt trước cảm biến.",
         img: ["img/ultra.jpg", "Cảm biến siêu âm: một khối phát sóng, một khối thu sóng."],
         p: ["Một khối phát sóng siêu âm, khối còn lại thu sóng. Tai người không nghe được sóng siêu âm.",
             "Chân Trig ra lệnh phát sóng. Chân Echo báo khi sóng dội về. Trên shield MakerEdu, cảm biến cắm ở cổng D12,13: Echo là chân 12, Trig là chân 13."],
-        q: { text: "Chân nào của cảm biến siêu âm ra lệnh phát sóng?", opts: ["Chân Trig, nối chân 13", "Chân Echo, nối chân 12", "Chân GND, nối đất 0 V", "Chân 5V, nối nguồn 5 V"],
+        q: { text: "Chân nào của cảm biến siêu âm ra lệnh phát sóng?", opts: ["Chân Trig, nối chân 13", "Chân Echo, nối chân 12", "Chân GND, chân âm 0 V", "Chân 5V, nối nguồn 5 V"],
              hint: "Đọc lại câu: chân nào ra lệnh phát sóng, chân nào báo sóng dội về?",
              why: "Trig ra lệnh phát sóng, nối chân 13. Echo báo sóng dội về, nối chân 12." } },
       { title: "Đo thời gian sóng đi và về", lead: "Kéo vật ra xa. Nhìn thời gian đo được thay đổi thế nào.",
@@ -317,7 +317,7 @@ const LAB_CONTENT = {
   },
 };
 
-/* Bài nhóm: không có liên kết từ trang chủ. Giáo viên gửi link trong assignment Canvas. */
+/* Bài nhóm: mở từ mục Làm nhóm ở trang chủ, từ file Word phiếu nhóm hoặc từ Canvas. Không nhập họ tên, lớp. */
 const GROUP_TASKS = {
   "nhom1-r8d4k": { lab: "lab1", title: "Bài nhóm: Đèn giao thông",
     levels: [

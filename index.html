@@ -60,7 +60,7 @@ h1 { margin: 0; font-size: clamp(32px, 4.6vw, 52px); line-height: 1.08; font-wei
 .photo figcaption { font-size: 12.5px; color: var(--pcb-muted); background: var(--pcb2); padding: 8px 14px; }
 
 /* Thẻ thông tin học sinh */
-.me { position: relative; margin-top: -30px; z-index: 1; }
+.me { position: relative; }
 .me .box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .6fr) minmax(0, 1.2fr); gap: 16px 24px; align-items: end; }
 .field { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .field input, .field select { font: 500 15px var(--font); color: var(--fg); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%; }
@@ -79,7 +79,7 @@ h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 .head p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
 
 /* Quy trình */
-.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; counter-reset: s; }
+.steps { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; counter-reset: s; }
 .steps li { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; counter-increment: s; }
 .steps li::before { content: "0" counter(s); font: 700 12px var(--mono); color: var(--accent); letter-spacing: .08em; }
 .steps b { display: block; font-size: 16px; margin: 4px 0 2px; }
@@ -118,6 +118,9 @@ h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 .res:hover { border-color: var(--accent); }
 .res img, .res .ph { width: 96px; height: 72px; border-radius: 10px; object-fit: cover; background: var(--pcb); }
 .res .ph { display: grid; place-items: center; color: var(--copper); font: 700 13px var(--mono); }
+.gl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .gl a { font-weight: 700; font-size: 14px; color: var(--accent); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; text-decoration: none; } .gl a:hover { border-color: var(--accent); }
+.nhom .tile { border-top: 4px solid var(--copper); } .nhom .tile:hover { transform: none; }
+.who { margin-bottom: 14px; }
 .res h3 { margin: 0; font-size: 17px; font-weight: 800; }
 .res p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 
@@ -138,7 +141,7 @@ footer a { color: var(--muted); }
 <header class="nav">
   <div class="in">
     <a class="brand" href="./"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="22" height="22" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="14" r="4" fill="#d9a24a"/><path d="M14 3v5M14 20v5M3 14h5M20 14h5" stroke="currentColor" stroke-width="2"/></svg>MakerEdu Lab</a>
-    <nav aria-label="Mục chính"><a href="#labs">Lab</a><a href="#du-an">Dự án</a><a href="sotay.html">Sổ tay</a><a href="lab.html#free">Xưởng tự do</a></nav>
+    <nav aria-label="Mục chính"><a href="#labs">Học cá nhân</a><a href="#nhom">Làm nhóm</a><a href="#du-an">Dự án</a><a href="sotay.html">Sổ tay</a><a href="lab.html#free">Xưởng tự do</a></nav>
   </div>
 </header>
 
@@ -146,8 +149,8 @@ footer a { color: var(--muted); }
   <div class="in">
     <div>
       <p class="kicker">Tin học 8 · Arduino</p>
-      <h1>Mô phỏng trước, lắp mạch thật sau.</h1>
-      <p class="lead">Lắp mạch, viết chương trình và chạy thử trên máy tính. Khi mạch mô phỏng chạy đúng, con lắp lại bằng bộ kit thật.</p>
+      <h1>Hiểu bài trước, lắp mạch thật sau.</h1>
+      <p class="lead">Mỗi bạn tự học để hiểu linh kiện và câu lệnh. Sau đó cả nhóm vẽ sơ đồ, lắp mạch thật và tự viết code.</p>
       <div class="cta">
         <a class="btn primary" id="cont" href="lab.html#lab1">Bắt đầu: Lập trình đèn LED</a>
         <a class="btn ghost" href="sotay.html">Mở Sổ tay</a>
@@ -160,32 +163,31 @@ footer a { color: var(--muted); }
   </div>
 </section>
 
-<div class="me in">
+<section class="block in" id="labs" aria-labelledby="hLabs">
+  <div class="head"><div><h2 id="hLabs">Học cá nhân</h2><p>Mỗi bạn một máy. Nhập họ tên và lớp để in lên chứng chỉ. Phần này để hiểu bài, con không phải tự viết code.</p></div></div>
+  <div class="me who">
   <div class="box">
     <label class="field">Họ và tên<input id="name" autocomplete="name" placeholder="Nhập họ và tên"></label>
     <label class="field">Lớp<select id="cls"><option value="">Chọn lớp</option></select></label>
     <div class="prog">
-      <div class="top"><span>Tiến độ mô phỏng</span><b id="sum">0/4 bài</b></div>
+      <div class="top"><span>Tiến độ học cá nhân</span><b id="sum">0/4 bài</b></div>
       <div class="seg" id="seg" aria-hidden="true"></div>
     </div>
   </div>
-</div>
-
-<section class="block in" aria-labelledby="hFlow">
-  <div class="head"><div><h2 id="hFlow">Cách học một bài</h2><p>Mỗi bạn tự học trên máy của mình. Làm xong bước trước mới mở bước sau.</p></div></div>
+  </div>
   <ol class="steps">
-    <li><b>Lý thuyết</b><span>Đọc các thẻ ngắn về linh kiện và câu lệnh. Trả lời đúng câu hỏi của thẻ để đi tiếp.</span></li>
-    <li><b>Lắp mạch</b><span>Kéo linh kiện, cắm đúng cổng theo yêu cầu cho tới khi đạt hết mục tiêu mạch.</span></li>
-    <li><b>Viết code</b><span>Đọc code, đoán đèn sẽ làm gì, rồi sửa hoặc viết chương trình và bấm Nạp.</span></li>
-    <li><b>Chạy</b><span>Chạy mô phỏng, quan sát linh kiện. Kết quả đúng thì đạt mục tiêu chạy.</span></li>
-    <li><b>Trắc nghiệm</b><span>Trả lời 5 câu. Đúng từ 4 câu trở lên là đạt. Chưa đạt thì làm lại.</span></li>
-    <li><b>Chứng chỉ</b><span>Tải chứng chỉ PNG có họ tên, lớp, điểm và mã xác nhận, rồi nộp lên Canvas.</span></li>
+    <li><b>Lý thuyết</b><span>Đọc thẻ ngắn, bấm thử hình động, trả lời một câu hỏi mỗi thẻ.</span></li>
+    <li><b>Chạy thử</b><span>Cắm một mạch, code có sẵn. Đoán kết quả rồi bấm chạy để kiểm tra.</span></li>
+    <li><b>Đọc hiểu code</b><span>Đọc từng dòng code và trả lời 4 câu hỏi.</span></li>
+    <li><b>Ghi bài</b><span>Chép các mục có số vào vở.</span></li>
+    <li><b>Trắc nghiệm</b><span>Đạt thì tải chứng chỉ PNG, nộp lên Canvas.</span></li>
   </ol>
+  <div class="labs" id="labList"></div>
 </section>
 
-<section class="block in" id="labs" aria-labelledby="hLabs">
-  <div class="head"><div><h2 id="hLabs">Các bài học</h2><p>Có thể mở bài bất kỳ. Các bước trong một bài phải làm theo thứ tự.</p></div></div>
-  <div class="labs" id="labList"></div>
+<section class="block in nhom" id="nhom" aria-labelledby="hNhom">
+  <div class="head"><div><h2 id="hNhom">Làm nhóm</h2><p>Cả nhóm dùng chung một máy, không cần nhập họ tên hay lớp. Vẽ sơ đồ trên web, chụp lại, dán vào file Word phiếu nhóm thầy đính kèm trên Canvas.</p></div></div>
+  <div class="grid4" id="grpList"></div>
 </section>
 
 <section class="block in" id="du-an" aria-labelledby="hProj">
@@ -230,6 +232,8 @@ $("labList").innerHTML = LABS.map(l => {
     <div class="act"><a class="btn go" href="lab.html#${l.id}">${label}</a></div>
   </article>`;
 }).join("");
+const NHOM = { lab1: ["nhom1-r8d4k", "Đèn giao thông"], lab3: ["nhom3-h5n2q", "Đèn ngủ tự động"], lab4: ["nhom4-t8c4m", "Báo cháy có còi"], lab5: ["nhom5-v6j9s", "Cảnh báo vật cản"] };
+$("grpList").innerHTML = LABS.filter(l => NHOM[l.id]).map(l => { const [t, ten] = NHOM[l.id]; return `<article class="tile"><h3>${esc(ten)}</h3><p>${esc(l.title)}</p><div class="gl"><a href="lab.html#${t}">Vẽ mức cơ bản</a><a href="lab.html#${t}-nc">Vẽ mức nâng cao</a></div></article>`; }).join("");
 $("proj").innerHTML = PROJECTS.map(p => `<a class="tile" href="lab.html#${p.id}"><span class="tag">FeelTech</span><h3>${esc(p.title)}</h3><p>${esc(p.sub)}</p>${missionDone(p.id) ? `<span class="st">Đã chạy đúng</span>` : ""}</a>`).join("");
 $("seg").innerHTML = LABS.filter(l => !l.them).map(l => { const s = labState(l); return `<i class="${s.done ? "on" : s.n ? "half" : ""}"></i>`; }).join("");
 $("sum").textContent = `${labsDone}/${LABS.filter(l => !l.them).length} bài`;
