@@ -270,6 +270,19 @@ button.opt:hover:not(:disabled) { border-color: var(--accent); }
 label.opt { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; } label.opt input { margin-top: 4px; accent-color: var(--accent); }
 .fb { margin: 0; font-size: 15px; } .fb.ok { color: var(--ok); } .fb.bad { color: var(--err); }
 .lnav { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.okgo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+.lafter { display: grid; gap: 12px; } .lcard p.lwait { padding: 10px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 15px; }
+.lmore summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 15px; } .lmore > :not(summary) { margin-top: 8px; }
+.act { display: grid; gap: 10px; } .lcard p.act-t { font-weight: 700; }
+.cham { position: relative; max-width: 620px; } .cham img { width: 100%; display: block; border-radius: 12px; }
+.cham button { position: absolute; padding: 0; min-width: 0; background: transparent; border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
+.cham button::after { content: ""; position: absolute; inset: -6px; }
+.cham button:hover { border-color: #ffd84d; } .cham button.ok { border-color: #35d07f; background: rgba(53,208,127,.25); }
+.noi { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .noi > div { display: grid; gap: 8px; align-content: start; }
+.noi button { text-align: left; padding: 10px 12px; min-height: 46px; font-size: 15px; font-weight: 500; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--fg); overflow-wrap: anywhere; }
+.noi.ma [data-l] { font: 600 14px/1.4 var(--font-code); } .noi button.pick { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.noi button.ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); opacity: 1; } .noi button.ok::before { content: attr(data-so) ". "; font-weight: 800; }
+.noi i { display: inline-block; width: 26px; height: 8px; border-radius: 4px; margin-right: 8px; vertical-align: middle; border: 1px solid var(--line); }
 .lsim { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); font-weight: 600; }
 .lsim button { font-family: var(--font-code); }
 .lbulb { width: 34px; height: 34px; border-radius: 50%; background: #3a1410; border: 2px solid var(--line); transition: background .1s, box-shadow .1s; }
@@ -362,6 +375,7 @@ body.group .steps, body.group [data-go="2"], body.group #resetMis, body.group #n
       <!-- BUOC 1 -->
       <div class="pane" id="p1">
         <div class="task"><p class="small" id="taskNo" style="margin:0"></p><h2 id="taskTitle"></h2><p id="taskText"></p><button id="resetMis" type="button" class="linkish">Làm lại từ đầu</button></div>
+        <div class="okgo" id="okGo" hidden role="status"><span>Mạch đúng rồi.</span><button type="button" class="primary" data-go="2">Tiếp: viết code</button></div>
         <div><h3>Mục tiêu</h3><ul class="list" id="goals"></ul></div>
         <div id="issuesBox"><h3>Cần sửa</h3><div class="list" id="issues"></div></div>
         <div><h3>Linh kiện</h3><div class="tiles" id="tiles"></div><p class="small" style="margin:6px 0 0">Kéo vào bàn. Muốn đổi chỗ dây: kéo đầu dây sang chân khác. Muốn bỏ: bấm chọn rồi bấm Xoá.</p></div>
@@ -807,11 +821,11 @@ function wrapType(ty, v) {
   return ((v + 32768) & 0xFFFF) - 32768;
 }
 const sim = {
-  running: false, P: null, gen: null, vt: 0, waitUntil: 0, speed: 1, line: 0, pend: 0, depth: 0, env: null, genv: null,
+  running: false, P: null, gen: null, vt: 0, loops: 0, waitUntil: 0, speed: 1, line: 0, pend: 0, depth: 0, env: null, genv: null,
   pins: [], acc: {}, notes: new Set(), rng: 12345, serialOn: false,
   reset() {
     this.pins = Array.from({ length: 20 }, () => ({ mode: 0, out: 0, pwm: null, tone: 0, toneEnd: 0 }));
-    this.trigAt = {}; lcdState = null; this.vt = 0; this.waitUntil = 0; this.line = 0; this.pend = 0; this.depth = 0; this.env = null; this.notes = new Set(); this.rng = 12345; this.serialOn = false;
+    this.trigAt = {}; lcdState = null; this.vt = 0; this.loops = 0; inLoop = -2; this.waitUntil = 0; this.line = 0; this.pend = 0; this.depth = 0; this.env = null; this.notes = new Set(); this.rng = 12345; this.serialOn = false;
     if (this.P) this.gen = this.main();
   },
   toneOn(s) { return s.tone > 0 && (!s.toneEnd || this.vt < s.toneEnd); },
@@ -826,7 +840,7 @@ const sim = {
     const genv = { vars: new Map(), up: null }; this.genv = genv; this.env = genv;
     for (const d of this.P.globals) yield* this.stmt(d, genv);
     yield* this.callUser("setup", []);
-    for (;;) { yield* this.callUser("loop", []); yield COST; }
+    for (;;) { yield* this.callUser("loop", []); this.loops++; yield COST; }
   },
   *callUser(name, args) {
     const f = this.P.funcs[name], env = { vars: new Map(), up: this.genv };
@@ -1287,6 +1301,8 @@ function hitAt(e) {
   const pin = el.closest("[data-node]"), conn = el.closest("[data-conn]"), port = el.closest("[data-port]"), body = el.closest("[data-part]");
   return { node: pin && pin.dataset.node, conn: (conn && conn.dataset.conn) || (body && body.dataset.part), port: port && port.dataset.port };
 }
+// Bài học và bài nhóm dùng cáp liền 3 màu như bộ kit thật: nắm trúng một chân nhỏ thì vẫn kéo cả sợi cáp. Dây rời chỉ có ở xưởng tự do.
+const capLien = () => !!CUR.lab || !!GRP || laLuyen(CUR.key);
 svg.addEventListener("pointerdown", e => {
   if (e.button > 0) return;
   svg.focus({ preventScroll: true });
@@ -1295,7 +1311,12 @@ svg.addEventListener("pointerdown", e => {
   if (t.closest("[data-usbplug]")) { drag = { kind: "usb" }; setHint("Thả đầu cáp vào cổng USB-C ở cạnh trên bo mạch."); try { svg.setPointerCapture(e.pointerId); } catch (_) { } return; }
   if (t.closest("[data-usb]")) { plugUSB(!powered); return; }
   if (press) { const p = C.parts.find(q => q.id === press.dataset.press); p.pressed = true; drag = { kind: "press", p }; refreshInputs(); try { svg.setPointerCapture(e.pointerId); } catch (_) { } return; }
-  if (pin) { drag = { kind: "wire", from: pin.dataset.node, start: nodePos2(pin.dataset.node) }; svg.classList.add("drag-wire"); setHint("Thả vào một chân khác để nối dây."); }
+  if (pin && !capLien()) { drag = { kind: "wire", from: pin.dataset.node, start: nodePos2(pin.dataset.node) }; svg.classList.add("drag-wire"); setHint("Thả vào một chân khác để nối dây."); }
+  else if (pin) {   // cáp liền: chân nào cũng tính là cả đầu cắm
+    const [x, y] = pin.dataset.node.split(":"), cong = x === "port";
+    drag = cong ? { kind: "cable", fromPort: y, start: nodePos2(`port:${y}:V`) } : { kind: "cable", fromPart: x, start: nodePos2(x + ":V") };
+    svg.classList.add("drag-cable"); setHint(cong ? "Thả vào đầu cắm trắng của một module." : "Thả vào một cổng trên shield (D9, D10, A0...).");
+  }
   else if (conn) { drag = { kind: "cable", fromPart: conn.dataset.conn, start: nodePos2(conn.dataset.conn + ":V") }; svg.classList.add("drag-cable"); setHint("Thả vào một cổng trên shield (D9, D10, A0...)."); }
   else if (portEl) { drag = { kind: "cable", fromPort: portEl.dataset.port, start: nodePos2(`port:${portEl.dataset.port}:V`) }; svg.classList.add("drag-cable"); setHint("Thả vào đầu cắm trắng của một module."); }
   else if (wire) {
@@ -2107,17 +2128,35 @@ $("sample").innerHTML = `<option value="">Mở chương trình mẫu…</option>
 const P = (id, type, x, y, o = {}) => ({ id, type, x, y, color: "red", value: DEF[type] ?? 512, temp: 28, hum: 70, pressed: false, ...o });
 const cable = (part, port, n = 3) => (n === 4 ? ["G", "V", "S", "T"] : ["G", "V", "S"]).map(r => ({ id: uid("w"), a: `${part}:${r}`, b: `port:${port}:${r}`, cable: "c-" + part }));
 const W_ = (a, b, color) => ({ id: uid("w"), a, b, color });
-const need = (id, pin, label) => ({ nid: id, npin: pin, text: `${label} cắm đúng ở ${pinName(pin)}`, ok: a => a.mods[id] && a.mods[id].ok && a.mods[id].pin === pin });
+const need = (id, pin, label) => ({ nid: id, npin: pin, label, text: `${label} cắm đúng ở ${pinName(pin)}`, ok: a => { const p = partFor(id, a), m = p && a.mods[p.id]; return !!m && m.ok && m.pin === pin; } });
+// Module dùng để chấm mục tiêu "id": học sinh có thể xoá module có sẵn hoặc lấy module mới từ khay, web vẫn phải nhận.
+// Cùng loại là được; bài có nhiều LED khác màu thì phải đúng màu. Ưu tiên module đang cắm đúng cổng của mục tiêu.
+let baseOf = { k: null, parts: [] };
+function partFor(id, a = ANA) {
+  const pr = PRESETS[presetKey]; if (baseOf.k !== presetKey) baseOf = { k: presetKey, parts: pr.build().parts };
+  const own = C.parts.find(q => q.id === id), b = baseOf.parts.find(q => q.id === id); if (!b) return own;
+  const many = baseOf.parts.filter(q => q.type === b.type).length > 1, cand = C.parts.filter(q => q.type === b.type && (!many || q.color === b.color));
+  const g = pr.goals.find(x => x.nid === id), at = g && a && cand.find(q => a.mods[q.id] && a.mods[q.id].ok && a.mods[q.id].pin === g.npin);
+  return at || own || cand[0];
+}
 const safe = { text: "Không chập mạch, không cắm ngược", ok: a => !a.short && !a.issues.some(i => i.lv === "err") };
 const ran = { text: "Chương trình đang chạy trên mạch", ok: () => sim.running && powered };
 
 const lit = pin => sim.running && powered && sim.level(pin) > 0.3;
-const val = id => (C.parts.find(q => q.id === id) || {});
+const val = id => partFor(id) || {};
 const near = (us, ms) => us != null && Math.abs(us / 1000 - ms) <= ms * 0.05 + 5;
-const when = (text, f) => ({ text, sticky: true, ok: () => sim.running && powered && !!f() });
+// Vừa đổi cảm biến thì đèn, còi còn giữ trạng thái cũ. Chờ loop() chạy trọn 2 vòng mới chấm, để code sai không được tính là đạt.
+let inSig = "", inLoop = -2;
+function settled() {
+  const g = C.parts.map(p => `${p.id}:${p.value}`).join("|");
+  if (sim.loops < inLoop) inLoop = -2;
+  if (g !== inSig) { inSig = g; inLoop = sim.loops; }
+  return sim.loops - inLoop >= 2;
+}
+const when = (text, f) => ({ text, sticky: true, ok: () => { const s = settled(); return s && sim.running && powered && !!f(); } });
 const PRESETS = {
-  b1: { week: 18, title: "Lắp mạch, chạy Blink", text: "Kéo đầu cắm trắng của LED đỏ tới cổng D9, vì code mẫu ghi chân 9. Sang bước Viết code: code Blink đã có sẵn. Chọn một dự đoán, rồi bấm Nạp chương trình để kiểm tra.", code: "blink", predict: { q: "Code Blink sẽ làm LED ở D9 thế nào?", opts: ["Sáng 1 giây, tắt 1 giây, lặp lại mãi", "Sáng 1 giây rồi tắt hẳn", "Sáng liên tục, không tắt", "Nháy 1 lần sau mỗi 1000 giây"], ans: 0, why: "delay(1000) là 1000 mili giây, tức 1 giây. Các lệnh nằm trong loop() nên lặp lại mãi." }, build: () => ({ parts: [P("L1", "led", CX + 380, CY - 40)], wires: [] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
-  b1m: { week: 18, title: "Đổi nhịp nháy", text: "Đèn hiệu trên nóc toà nhà nháy ngắn: sáng 0,2 giây, tắt 0,8 giây. Sửa các lệnh delay trong code Blink để LED D9 nháy như vậy, rồi nạp và chạy.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9")] }), goals: [need("L1", 9, "LED đỏ"), safe, when("LED sáng 0,2 giây, tắt 0,8 giây", () => near(sim.pins[9].lastOn, 200) && near(sim.pins[9].lastOff, 800))] },
+  b1: { week: 18, title: "Lắp mạch, chạy Blink", text: "Kéo đầu cắm trắng của LED tới cổng D9, vì code mẫu ghi chân 9. Sang bước Viết code: code Blink đã có sẵn. Chọn một dự đoán, rồi bấm Nạp chương trình để kiểm tra.", code: "blink", predict: { q: "Code Blink sẽ làm LED ở D9 thế nào?", opts: ["Sáng 1 giây, tắt 1 giây, lặp lại mãi", "Sáng 1 giây rồi tắt hẳn", "Sáng liên tục, không tắt", "Nháy 1 lần sau mỗi 1000 giây"], ans: 0, why: "delay(1000) là 1000 mili giây, tức 1 giây. Các lệnh nằm trong loop() nên lặp lại mãi." }, build: () => ({ parts: [P("L1", "led", CX + 380, CY - 40)], wires: [] }), goals: [need("L1", 9, "LED"), safe, ran] },
+  b1m: { week: 18, title: "Đổi nhịp nháy", text: "Đèn hiệu trên nóc toà nhà nháy ngắn: sáng 0,2 giây, tắt 0,8 giây. Sửa các lệnh delay trong code Blink để LED D9 nháy như vậy, rồi nạp và chạy.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9")] }), goals: [need("L1", 9, "LED"), safe, when("LED sáng 0,2 giây, tắt 0,8 giây", () => near(sim.pins[9].lastOn, 200) && near(sim.pins[9].lastOff, 800))] },
   b2: { week: 18, title: "Nối bằng dây rời", text: "Nối 3 dây từ LED tới cổng D9: GND với GND, 5V với 5V, SIG với SIG.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY + 80)], wires: [] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
   b3: { week: 18, title: "Tìm lỗi: đèn không sáng", text: "Bạn Nam nối dây nhưng đèn không sáng. Tìm 2 dây sai, kéo đầu dây sang đúng chân.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY + 60)], wires: [W_("L1:G", "port:D9:V", "#1c1c1c"), W_("L1:V", "port:D9:G", "#e5362f"), W_("L1:S", "port:D9:S", "#f2c230")] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
   b4: { week: 18, title: "Tìm lỗi: mạch mất điện", text: "Mạch bị chập nên mất điện. Tìm dây nối 5V với GND rồi xoá.", code: "blink", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9"), W_("port:PWR:V", "port:A3:G", "#3b8bff")] }), goals: [need("L1", 9, "LED đỏ"), safe, ran] },
@@ -2128,7 +2167,7 @@ const PRESETS = {
   b9: { week: 20, title: "Báo cháy", text: "Cắm cảm biến lửa vào A0, LED vào D9, còi vào D11. Nạp code rồi bật đèn flash điện thoại để giả lửa.", code: "baochay", build: () => ({ parts: [P("F1", "flame", CX - 390, CY - 100), P("L1", "led", CX + 380, CY - 140), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [] }), goals: [need("F1", 14, "Cảm biến lửa"), need("L1", 9, "LED"), need("Z1", 11, "Còi"), safe, ran, when("Có lửa thì đèn sáng, còi kêu", () => val("F1").value > 60 && lit(9) && lit(11))] },
   b10: { week: 20, title: "Đo khoảng cách", text: "Cắm cảm biến siêu âm vào cổng D12,13. Nạp code, kéo thanh khoảng cách và xem Serial Monitor.", code: "sieuam", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 60)], wires: [] }), goals: [need("U1", 12, "Cảm biến siêu âm"), safe, ran, when("Serial Monitor in đúng khoảng cách", () => [-1, 0, 1].some(k => serialHas(" " + (Math.round(val("U1").value) + k) + " cm")))] },
   b11: { week: 21, title: "Cảnh báo 3 mức", text: "Siêu âm ở D12,13. LED xanh D9, vàng D10, đỏ D11, còi A0. Thử cả 3 mức: xa, gần, rất gần.", code: "canhbao3", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 100), P("L1", "led", CX + 380, CY - 200, { color: "green" }), P("L2", "led", CX + 380, CY, { color: "yellow" }), P("L3", "led", CX + 380, CY + 200), P("Z1", "buzzer", CX - 390, CY - 180)], wires: [] }), goals: [need("U1", 12, "Siêu âm"), need("L1", 9, "LED xanh"), need("L2", 10, "LED vàng"), need("L3", 11, "LED đỏ"), need("Z1", 14, "Còi"), safe, when("Xa trên 50 cm: đèn xanh", () => val("U1").value > 50 && lit(9)), when("Gần 21 đến 50 cm: đèn vàng", () => val("U1").value > 20 && val("U1").value <= 50 && lit(10)), when("Rất gần: đèn đỏ và còi", () => val("U1").value <= 20 && lit(11) && lit(14))] },
-  b12: { week: 21, title: "Sửa lỗi: đèn sáng mờ", text: "Mạch đã lắp đúng nhưng LED chỉ sáng rất mờ. Nạp code, nhìn LED, tìm dòng còn thiếu trong code rồi sửa.", code: "loi1", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9")] }), goals: [need("L1", 9, "LED đỏ"), safe, when("Đèn nhấp nháy sáng rõ", () => sim.pins[9].mode === 1 && lit(9))] },
+  b12: { week: 21, title: "Sửa lỗi: đèn sáng mờ", text: "Mạch đã lắp đúng nhưng LED chỉ sáng rất mờ. Nạp code, nhìn LED, tìm dòng còn thiếu trong code rồi sửa.", code: "loi1", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9")] }), goals: [need("L1", 9, "LED"), safe, when("Đèn nhấp nháy sáng rõ", () => sim.pins[9].mode === 1 && lit(9))] },
   b13: { week: 21, title: "Sửa lỗi 2: đèn không sáng", text: "LED cắm ở D9. Nạp code, tìm lỗi trong code rồi sửa.", code: "loi2", build: () => ({ parts: [P("L1", "led", CX + 380, CY - 60)], wires: [...cable("L1", "D9")] }), goals: [need("L1", 9, "LED đỏ"), safe, when("Đèn D9 nhấp nháy", () => lit(9))] },
   b14: { week: 21, title: "Sửa lỗi: đèn bật ngược", text: "Đèn phải sáng khi tối. Kéo rèm, bật tắt đèn trần để thử, tìm lỗi rồi sửa.", code: "loi3", build: () => ({ parts: [P("S1", "light", CX - 390, CY - 40), P("L1", "led", CX + 380, CY - 60)], wires: [...cable("S1", "A1"), ...cable("L1", "D9")] }), goals: [need("S1", 15, "Cảm biến"), need("L1", 9, "LED"), when("Phòng tối thì đèn sáng", () => val("S1").value > 300 && lit(9)), when("Phòng sáng thì đèn tắt", () => val("S1").value < 200 && !lit(9))] },
   b15: { week: 21, title: "Sửa code mẫu FeelTech", text: "Code mẫu của mùa trước có 3 lỗi. Đọc dòng ghi chú yêu cầu, thử nhiều khoảng cách rồi sửa.", code: "loi_feeltech", build: () => ({ parts: [P("U1", "ultra", CX - 390, CY + 60), P("V1", "vibe", CX + 380, CY - 100), P("Z1", "buzzer", CX + 380, CY + 130)], wires: [...cable("U1", "D12", 4), ...cable("V1", "D9"), ...cable("Z1", "D11")] }), goals: [need("U1", 12, "Siêu âm"), need("V1", 9, "Động cơ rung"), need("Z1", 11, "Còi"), when("Vật ở 30 cm: rung và còi kêu", () => Math.abs(val("U1").value - 30) <= 3 && lit(9) && lit(11)), when("Vật ở 70 cm: tắt hết", () => Math.abs(val("U1").value - 70) <= 3 && !lit(9) && !lit(11))] },
@@ -2227,7 +2266,7 @@ $("preset").addEventListener("change", e => loadPreset(e.target.value));
    ===================================================================== */
 let step = 1;
 function goStep(n) {
-  if (n > 1 && !circuitReady() && !isGV()) { toast("Lắp mạch đạt hết mục tiêu ở bước 1 trước đã."); if (step === 1 || n === step) return; n = 1; }
+  if (n > 1 && !circuitReady() && !isGV()) { toast(whyBlocked()); if (step === 1 || n === step) return; n = 1; }
   if (n === 3 && !compiled) { toast("Bấm Nạp chương trình ở bước 2 trước đã."); return; }
   step = n;
   for (const i of [1, 2, 3]) { $("p" + i).hidden = i !== n; $("s" + i).toggleAttribute("aria-current", false); }
@@ -2251,6 +2290,7 @@ function renderGoals() {
   if (!ANA || !$("learn").hidden) return;
   const html = pr.goals.map((g, i) => { let ok = !!(ANA && g.ok(ANA)); if (g.sticky) { if (ok) achieved.add(i); ok = achieved.has(i); } return `<li><span class="mark ${ok ? "ok" : ""}">${ok ? "✓" : ""}</span><span>${esc(g.text)}</span></li>`; }).join("");
   if ($("goals").innerHTML !== html) { $("goals").innerHTML = html; $("goals3").innerHTML = html; }
+  $("okGo").hidden = !(CUR.lab && circuitReady());
   $("s2").classList.toggle("locked", !circuitReady()); $("s3").classList.toggle("locked", !compiled);
   if (!celebrated && sim.running && powered && pr.goals.every((g, i) => g.sticky ? achieved.has(i) : g.ok(ANA))) { celebrated = true; onMissionDone(); }
   const done1 = pr.goals.filter(g => g !== ran && !g.sticky).every(g => g.ok(ANA));
@@ -2761,6 +2801,23 @@ Object.assign(HINTS, {
 let CUR = { lab: null, i: 0, key: "b1" };
 const WKEY = k => "mel-work-" + k;
 const isGraded = () => !!CUR.lab;
+// Vì sao chưa qua được bước viết code: nói đúng module, đúng cổng.
+function whyBlocked() {
+  if (!ANA) return "Lắp mạch ở bước 1 trước.";
+  for (const g of PRESETS[presetKey].goals) {
+    if (g === ran || g.sticky || g.ok(ANA)) continue;
+    if (g.nid) {
+      const p = partFor(g.nid), m = p && ANA.mods[p.id], cong = PORTS.find(x => x.pin === g.npin || x.pin2 === g.npin), D = cong ? cong.label : pinName(g.npin);
+      if (!p) return `Chưa có ${g.label} trên bàn. Kéo ${g.label} từ khay linh kiện vào bàn, rồi cắm vào cổng ${D}.`;
+      if (!C.wires.some(w => w.a.startsWith(p.id + ":") || w.b.startsWith(p.id + ":"))) return `${g.label} chưa cắm cáp. Kéo đầu cắm trắng của ${g.label} tới cổng ${D}.`;
+      if (m && m.ok) return `${g.label} đang cắm ở ${pinName(m.pin)}. Kéo đầu cáp ở shield sang cổng ${D}.`;
+      return `Cáp của ${g.label} chưa nối đủ chân. Bấm chọn dây, bấm Xoá, rồi kéo lại đầu cắm trắng tới cổng ${D}.`;
+    }
+    const e = ANA.issues.find(i => i.lv === "err"); if (e) return `${e.head}: ${e.msg}`;
+    return `Chưa đạt: ${g.text}.`;
+  }
+  return "Lắp mạch đúng ở bước 1 trước.";
+}
 function circuitReady() { return !!ANA && !ANA.short && PRESETS[presetKey].goals.filter(g => g !== ran && !g.sticky).every(g => g.ok(ANA)); }
 function loadWork(k) {
   try {
@@ -2823,8 +2880,8 @@ function route() {
 window.addEventListener("hashchange", route);
 
 // ---------- Chúc mừng ----------
-const PRAISE = ["Chính xác. Mạch hoạt động đúng yêu cầu.", "Hoàn thành tốt. Thêm một nhiệm vụ đã đạt.", "Con đã giải thích được cách mạch hoạt động qua kết quả mô phỏng.", "Kết quả đúng nhờ kiểm tra cẩn thận từng bước.", "Đấu nối và chương trình đều chính xác.", "Làm tốt. Mạch cho kết quả đúng như dự đoán."];
-const PRAISE_FIX = ["Đã tìm ra lỗi. Tìm và sửa lỗi là kỹ năng quan trọng của người lập trình.", "Sửa lỗi chính xác. Đây là lỗi thường gặp khi lập trình Arduino.", "Con đã xác định đúng nguyên nhân và sửa lỗi."];
+const PRAISE = ["Mạch và code đều đúng.", "Mạch chạy đúng yêu cầu.", "Con đã lắp mạch và nạp code thành công."];
+const PRAISE_FIX = ["Con đã tìm ra lỗi và sửa đúng.", "Sửa lỗi chính xác. Đây là lỗi thường gặp khi lập trình Arduino.", "Con đã tìm đúng chỗ sai và sửa được."];
 const PRAISE_LAB = ["Xuất sắc. Con đã hoàn thành toàn bộ các nhiệm vụ của bài.", "Hoàn thành bài học. Bước tiếp theo là lắp mạch thật trên bộ kit.", "Hoàn thành mô phỏng. Con đã sẵn sàng lắp mạch thật."];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function fanfare() {
@@ -2845,7 +2902,7 @@ function confetti(big) {
     if (k < 3.2) requestAnimationFrame(fr); else cx.clearRect(0, 0, W, H);
   })(t0);
 }
-function stars(lab, hi) { return `<div class="cel-stars">${lab.missions.map((k, i) => `<span class="${missionDone(k) ? "on" : ""} ${i === hi ? "pop" : ""}">★</span>`).join("")}</div>`; }
+function stars(lab, hi) { return `<div class="cel-stars">${lab.missions.map((k, i) => `<span class="${missionDone(k) ? "on" : ""} ${i === hi ? "pop" : ""}">★</span>`).join("")}</div><p class="small">Con đã xong ${lab.missions.filter(missionDone).length} trong ${lab.missions.length} bước của bài.</p>`; }
 function onMissionDone() {
   const k = presetKey;
   if (k === "free") return;
@@ -2882,7 +2939,7 @@ function openLearn(lab, key) {
   showLearn(true); stopSim();
   const LC = LAB_CONTENT[lab.id];
   if (!LC) { $("learn").innerHTML = `<div class="learn-in"><div class="lcard"><p>Bài này chưa có nội dung ${key.startsWith("t:") ? "lý thuyết" : "trắc nghiệm"}.</p></div></div>`; return; }
-  if (key.startsWith("t:")) { const pr = getProg(), reached = ((pr.theory || {})[lab.id] || 0); renderTheory(lab, LC, missionDone(key) ? 0 : reached); }
+  if (key.startsWith("t:")) { const pr = getProg(), reached = ((pr.theory || {})[lab.id] || 0); renderTheory(lab, LC, missionDone(key) ? 0 : Math.min(reached, LC.theory.length - 1)); }
   else if (key.startsWith("h:")) renderHieu(lab, 0);
   else if (key.startsWith("g:")) renderGhiBai(lab);
   else renderQuiz(lab, LC);
@@ -2966,7 +3023,7 @@ function runBlinkSim(code) {
   $("lrLed").classList.remove("on"); clock(); $("lrBtn").disabled = true; $("lrBtn").textContent = "Đang chạy…";
   (function nx() {
     if (tok !== lrTok || !$("lcode")) return;
-    if (k >= seq.length) { mark(-1); $("lrBtn").disabled = false; $("lrBtn").textContent = "Chạy lại"; $("lrNote").textContent = "Đã chạy setup() 1 lần, loop() 2 lần."; return; }
+    if (k >= seq.length) { mark(-1); $("lrBtn").disabled = false; $("lrBtn").textContent = "Chạy lại"; $("lrNote").textContent = "Đã chạy setup() 1 lần, loop() 2 lần."; moCau(); return; }
     const i = seq[k++], ln = L[i]; mark(i);
     $("lrNote").textContent = k <= su.length ? "Đang chạy setup()" : `Đang chạy loop() lần ${k - su.length <= lo.length ? 1 : 2}`;
     if (/digitalWrite\(\s*9\s*,\s*HIGH/.test(ln)) $("lrLed").classList.add("on");
@@ -2977,25 +3034,62 @@ function runBlinkSim(code) {
   })();
 }
 
+// ---------- Lý thuyết: phần tự làm. "cham" = bấm đúng chỗ trên ảnh; "noi" = ghép cặp ----------
+let moCau = () => {};
+function actHTML(A) {
+  if (A.type === "cham") return `<div class="act"><p class="act-t" id="actT" role="status"></p><div class="cham"><img src="${A.img}" alt="${esc(A.alt)}">${A.cho.flatMap((z, i) => z.o.map(r => `<button type="button" data-z="${i}" aria-label="${esc(z.ten)}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"></button>`)).join("")}</div><p class="fb" id="actFb" role="status"></p></div>`;
+  const ph = shuffle(A.cap.map((_, i) => i));
+  return `<div class="act"><div class="noi ${A.code ? "ma" : ""}"><div>${A.cap.map((c, i) => `<button type="button" data-l="${i}">${c[2] ? `<i style="background:${c[2]}"></i>` : ""}${esc(c[0])}</button>`).join("")}</div><div>${ph.map(i => `<button type="button" data-r="${i}">${esc(A.cap[i][1])}</button>`).join("")}</div></div><p class="fb" id="actFb" role="status">Bấm một ô bên trái, rồi bấm ô khớp với nó bên phải.</p></div>`;
+}
+function bindAct(A) {
+  const fb = (t, k) => { $("actFb").className = "fb " + (k || ""); $("actFb").textContent = t; };
+  if (A.type === "cham") {
+    let n = 0; const hoi = () => { $("actT").textContent = `${n + 1}/${A.viec.length}. ${A.viec[n].t}`; }; hoi();
+    $("learn").querySelectorAll("[data-z]").forEach(b => b.onclick = () => {
+      if (n >= A.viec.length) return; const v = A.viec[n], z = +b.dataset.z;
+      if (z !== v.z) return fb(`Đó là ${A.cho[z].ten}. ${v.goi}`, "bad");
+      $("learn").querySelectorAll(`[data-z="${z}"]`).forEach(x => x.classList.add("ok")); fb("Đúng. " + v.dung, "ok");
+      if (++n < A.viec.length) hoi(); else { $("actT").textContent = "Xong. Con đã tìm đủ."; moCau(); }
+    });
+    return;
+  }
+  let l = null, r = null, n = 0; const Q = s => [...$("learn").querySelectorAll(s)];
+  const ve = () => { Q("[data-l]").forEach(b => b.classList.toggle("pick", b.dataset.l === l)); Q("[data-r]").forEach(b => b.classList.toggle("pick", b.dataset.r === r)); };
+  const xet = () => {
+    if (l === null || r === null) return ve();
+    if (l === r) { n++; Q(`[data-l="${l}"],[data-r="${r}"]`).forEach(b => { b.classList.add("ok"); b.disabled = true; b.dataset.so = n; }); fb(n === A.cap.length ? "Ghép đúng hết." : "Đúng. Ghép tiếp cặp khác.", "ok"); if (n === A.cap.length) moCau(); }
+    else fb(A.goi || "Chưa khớp. Thử ô khác.", "bad");
+    l = r = null; ve();
+  };
+  Q("[data-l]").forEach(b => b.onclick = () => { l = b.dataset.l; xet(); }); Q("[data-r]").forEach(b => b.onclick = () => { r = b.dataset.r; xet(); });
+}
+
 // ---------- Lý thuyết: thẻ + câu hỏi nhanh ----------
 function renderTheory(lab, LC, idx) {
   const T = LC.theory, c = T[idx], key = "t:" + lab.id, pr = getProg(), reached = missionDone(key) || isGV() ? T.length : ((pr.theory || {})[lab.id] || 0);
   const order = shuffle(c.q.opts.map((_, i) => i)); let miss = 0; lrTok++;
   let h = `<div class="learn-in"><div class="ldots" aria-hidden="true">${T.map((_, i) => `<i class="${i < reached ? "on" : ""} ${i === idx ? "cur" : ""}"></i>`).join("")}</div>
   <article class="lcard"><p class="lkick">Lý thuyết · Thẻ ${idx + 1}/${T.length}</p><h2>${esc(c.title)}</h2>`;
-  if (idx === 0) h += ytBox(lab);
+  if (idx === 0 && VIDEO_GT[lab.id]) h += `<details class="lmore"><summary>Xem video giới thiệu, ${VIDEO_GT[lab.id][2]} (không bắt buộc)</summary>${ytBox(lab)}</details>`;
   if (c.lead) h += `<p class="llead">${esc(c.lead)}</p>`;
+  if (c.act) h += actHTML(c.act);
   if (c.img) h += `<figure><img src="${c.img[0]}" alt="${esc(c.img[1])}"><figcaption>${esc(c.img[1])}</figcaption></figure>`;
   if (c.sim === "led") h += `<div class="lsim"><button type="button" id="lsimBtn" class="primary">digitalWrite(9, HIGH);</button><span class="lbulb" id="lsimLed"></span><span id="lsimTxt">Chân 9 ở mức LOW (0 V): LED tắt</span></div>`;
   if (c.sim === "blink") h += blinkSim(c.code);
   if (c.sim && typeof c.sim === "object") h += objSim(c.sim);
+  // Thẻ có phần tự làm: kết luận và câu hỏi chỉ hiện sau khi học sinh đã thử.
+  const mo = !(c.act || c.sim) || idx < reached;
+  h += `<p class="lwait" id="lWait" ${mo ? "hidden" : ""}>Làm phần ở trên trước, rồi câu hỏi sẽ hiện ra.</p><div class="lafter" id="lAfter" ${mo ? "" : "hidden"}>`;
   h += c.p.map(x => `<p>${esc(x)}</p>`).join("");
   if (c.code && c.sim !== "blink") h += `<pre class="hl">${hlCode(c.code)}</pre>`;
   if (c.note) h += `<p class="lnote">${esc(c.note)}</p>`;
-  h += `<div class="lq"><b>Câu hỏi nhanh: ${esc(c.q.text)}</b><div class="opts">${order.map(i => `<button type="button" class="opt ${isGV() && i === 0 ? "gvkey" : ""}" data-o="${i}">${esc(c.q.opts[i])}</button>`).join("")}</div><p class="fb" id="lfb" role="status"></p></div></article>
+  if (c.them) h += `<details class="lmore"><summary>Đọc thêm</summary>${c.them.map(x => `<p>${esc(x)}</p>`).join("")}</details>`;
+  h += `<div class="lq"><b>Câu hỏi nhanh: ${esc(c.q.text)}</b><div class="opts">${order.map(i => `<button type="button" class="opt ${isGV() && i === 0 ? "gvkey" : ""}" data-o="${i}">${esc(c.q.opts[i])}</button>`).join("")}</div><p class="fb" id="lfb" role="status"></p></div></div></article>
   <div class="lnav"><button type="button" id="lPrev" ${idx ? "" : "disabled"}>← Thẻ trước</button><button type="button" class="primary big" id="lNext" ${idx < reached ? "" : "disabled"}>${idx === T.length - 1 ? "Hoàn thành lý thuyết" : "Thẻ tiếp theo →"}</button></div></div>`;
   $("learn").innerHTML = h; $("learn").scrollTop = 0;
-  if (c.sim === "led") { let on = false; $("lsimBtn").onclick = () => { on = !on; $("lsimBtn").textContent = `digitalWrite(9, ${on ? "LOW" : "HIGH"});`; $("lsimLed").classList.toggle("on", on); $("lsimTxt").textContent = on ? "Chân 9 ở mức HIGH (5 V): LED sáng" : "Chân 9 ở mức LOW (0 V): LED tắt"; }; }
+  moCau = () => { if (!$("lAfter")) return; $("lAfter").hidden = false; $("lWait").hidden = true; };
+  if (c.act) bindAct(c.act);
+  if (c.sim === "led") { let on = false, lan = 0; $("lsimBtn").onclick = () => { on = !on; if (++lan >= 2) moCau(); $("lsimBtn").textContent = `digitalWrite(9, ${on ? "LOW" : "HIGH"});`; $("lsimLed").classList.toggle("on", on); $("lsimTxt").textContent = on ? "Chân 9 ở mức HIGH (5 V): LED sáng" : "Chân 9 ở mức LOW (0 V): LED tắt"; }; }
   if (c.sim === "blink") $("lrBtn").onclick = () => runBlinkSim(c.code);
   if (c.sim && typeof c.sim === "object") bindObjSim(c.sim);
   $("learn").querySelectorAll(".opt").forEach(b => b.onclick = () => {
@@ -3355,13 +3449,13 @@ function objSim(S) {
 function bindObjSim(S) {
   const draw = v => { const r = S.show(v); $("osOut").innerHTML = r.lines.map(t => `<div>${esc(t)}</div>`).join(""); $("osLed").hidden = r.led === undefined; $("osLed").classList.toggle("on", !!r.led); };
   if (S.type === "hold") {
-    const b = $("osBtn"), set = on => { b.classList.toggle("down", on); draw(on); };
+    const b = $("osBtn"), set = on => { b.classList.toggle("down", on); draw(on); if (on) moCau(); };
     b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); set(true); });
     for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => set(false));
     b.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); set(true); } });
     b.addEventListener("keyup", () => set(false));
     draw(false);
-  } else { const i = $("osIn"); i.addEventListener("input", () => draw(+i.value)); draw(+i.value); }
+  } else { const i = $("osIn"); i.addEventListener("input", () => { draw(+i.value); moCau(); }); draw(+i.value); }
 }
 
 if (typeof xuongInstall === "function") xuongInstall();

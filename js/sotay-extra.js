@@ -6,10 +6,10 @@ ST.unshift(
     what: "Arduino là một nền tảng mở. Nhiều hãng sản xuất bo mạch theo cùng thiết kế, nên cùng một chương trình chạy được trên các bo đó với cùng số chân.",
     rows: [["Arduino Uno chính hãng", "Chip nạp ATmega16U2, cổng USB-B. Máy tính thường tự nhận."], ["Vietduino Uno (bộ kit lớp mình)", "Chip nạp CH340, cổng USB-C. Cần cài driver CH340."], ["Arduino Nano", "Nhỏ hơn, cùng vi điều khiển ATmega328P, cùng tên chân D2 đến D13, A0 đến A7."], ["Bản tương thích giá rẻ", "Thường dùng CH340. Cách lập trình giống hệt Uno."]],
     tips: ["Trong Arduino IDE, chọn đúng loại bo (Board) và đúng cổng COM trước khi nạp.", "Số chân trong code là số in trên bo, không phụ thuộc hãng."], see: ["uno", "rule-module"] },
-  { id: "rule-module", cat: "rule", name: "Module 3 chân của mọi hãng", tag: "nguồn, đất, tín hiệu",
-    what: "Hầu hết module cảm biến và thiết bị đều có 3 chân với cùng chức năng: chân đất, chân nguồn và chân tín hiệu. Mỗi hãng in tên chân khác nhau.",
-    rows: [["Chân đất", "G, GND, hoặc dấu −"], ["Chân nguồn", "V, VCC, 5V, hoặc dấu +"], ["Chân tín hiệu", "S, SIG, OUT, AO (analog) hoặc DO (digital)"]],
-    tips: ["Bộ MakerEdu có sẵn cáp 3 màu: đen là G, đỏ là V, vàng là S.", "Với module hãng khác, đọc tên chân in trên mạch rồi nối bằng dây cắm: GND vào GND, VCC vào 5V, tín hiệu vào chân trong code.", "Cắm ngược nguồn và đất có thể làm hỏng module."], see: ["gvs", "rule-aodo"] },
+  { id: "rule-module", cat: "rule", name: "Module 3 chân của mọi hãng", tag: "chân âm, nguồn, tín hiệu",
+    what: "Hầu hết module cảm biến và thiết bị đều có 3 chân với cùng chức năng: chân âm, chân nguồn và chân tín hiệu. Mỗi hãng in tên chân khác nhau.",
+    rows: [["Chân âm", "G, GND, hoặc dấu −"], ["Chân nguồn", "V, VCC, 5V, hoặc dấu +"], ["Chân tín hiệu", "S, SIG, OUT, AO (analog) hoặc DO (digital)"]],
+    tips: ["Bộ MakerEdu có sẵn cáp 3 màu: đen là G, đỏ là V, vàng là S.", "Với module hãng khác, đọc tên chân in trên mạch rồi nối bằng dây cắm: GND vào GND, VCC vào 5V, tín hiệu vào chân trong code.", "Cắm ngược chân nguồn và chân âm có thể làm hỏng module."], see: ["gvs", "rule-aodo"] },
   { id: "rule-flip", cat: "rule", name: "Cảm biến cho giá trị ngược chiều", tag: "kiểm tra trước khi viết code",
     what: "Cảm biến analog trả về một số từ 0 đến 1023. Chiều tăng giảm của số này phụ thuộc cách nhà sản xuất lắp mạch bên trong, không phụ thuộc loại cảm biến. Cùng là cảm biến ánh sáng, hãng này cho số lớn khi sáng, hãng khác lại cho số nhỏ khi sáng.",
     rows: [["Cảm biến ánh sáng MakerEdu", "Ngược: càng sáng, số càng NHỎ"], ["Cảm biến lửa MakerEdu", "Ngược: có lửa, số NHỎ; không lửa, khoảng 676"], ["Biến trở", "Xoay một chiều số tăng, chiều kia số giảm"]],
@@ -20,7 +20,7 @@ ST.unshift(
     tips: ["Ở nhiều module, DO ở mức LOW khi phát hiện (có lửa, có vật cản). Cần đo thử để biết.", "Cảm biến MakerEdu trong bài chỉ có một chân tín hiệu analog."], see: ["digital-analog", "rule-flip"] },
   { id: "rule-new", cat: "rule", name: "Gặp linh kiện lạ thì làm gì", tag: "quy trình 4 bước",
     what: "Khi gặp một module chưa học, áp dụng cùng một quy trình như các bài đã học.",
-    rows: [["Bước 1. Đọc chân", "Tìm chân nguồn, đất và tín hiệu in trên mạch."], ["Bước 2. Xác định loại tín hiệu", "Digital (hai mức) hay analog (dải số)? Đầu vào hay đầu ra?"], ["Bước 3. Đo thử", "Chạy chương trình in giá trị ra Serial Monitor, ghi lại kết quả."], ["Bước 4. Viết chương trình", "Chọn ngưỡng từ số đã đo, rồi viết lệnh if."]],
+    rows: [["Bước 1. Đọc chân", "Tìm chân nguồn, chân âm và chân tín hiệu in trên mạch."], ["Bước 2. Xác định loại tín hiệu", "Digital (hai mức) hay analog (dải số)? Đầu vào hay đầu ra?"], ["Bước 3. Đo thử", "Chạy chương trình in giá trị ra Serial Monitor, ghi lại kết quả."], ["Bước 4. Viết chương trình", "Chọn ngưỡng từ số đã đo, rồi viết lệnh if."]],
     tips: ["Tìm kiếm bằng tên in trên module kèm từ Arduino, ví dụ: HC-SR04 Arduino.", "Tài liệu kỹ thuật của linh kiện gọi là datasheet."], see: ["io", "rule-module"] }
 );
 STI_REBUILD();

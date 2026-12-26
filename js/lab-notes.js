@@ -79,7 +79,7 @@ const LAB_NOTES = {
         ["Trig (chân 13)", "Phát sóng siêu âm khi nhận xung dài 10 micro giây."],
         ["Echo (chân 12)", "Nhận sóng dội về từ vật."]] },
       { h: "2. Đo thời gian và đổi ra cm", rows: [
-        ["pulseIn(12, HIGH, 30000)", "Đo thời gian sóng đi và về, đơn vị micro giây. Không có vật: trả về 0."],
+        ["pulseIn(12, HIGH, 30000)", "Đo thời gian sóng đi và về, tính bằng micro giây. Chờ tối đa 30000 micro giây, không có sóng dội về thì trả về 0."],
         ["thoiGian * 0.034 / 2", "Khoảng cách (cm). 0,034 cm/µs là tốc độ âm thanh. Chia 2 vì sóng đi rồi về."]] },
       { h: "3. Ví dụ tính", li: [
         "Đo được 1000 µs: 1000 × 0,034 ÷ 2 = 17 cm."] },
